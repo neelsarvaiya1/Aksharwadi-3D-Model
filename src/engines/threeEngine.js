@@ -304,32 +304,45 @@ export class ThreeTempleEngine {
     ensureBoxProjectedUVs(mesh.geometry, defaultUvScale);
     const name = (mesh.material?.name || mesh.name || '').toLowerCase();
 
+    let baseMat;
     if (forceTerra) {
-      mesh.material = /dark/.test(name) ? this.materials.sandstoneDark : this.materials.sandstonePink;
+      baseMat = /dark/.test(name) ? this.materials.sandstoneDark : this.materials.sandstonePink;
     } else if (/gold|kalash|diya/.test(name)) {
-      mesh.material = this.materials.gold;
+      baseMat = this.materials.gold;
     } else if (/prabha|saffron_glow/.test(name)) {
-      mesh.material = this.materials.prabha;
+      baseMat = this.materials.prabha;
     } else if (/bell|brass|bronze/.test(name)) {
-      mesh.material = this.materials.bronze;
+      baseMat = this.materials.bronze;
     } else if (/steel/.test(name)) {
-      mesh.material = this.materials.steel;
+      baseMat = this.materials.steel;
     } else if (/dark_runner/.test(name)) {
-      mesh.material = this.materials.darkRunner;
+      baseMat = this.materials.darkRunner;
     } else if (/lawn/.test(name)) {
-      mesh.material = this.materials.lawn;
+      baseMat = this.materials.lawn;
     } else if (/terrace_white/.test(name)) {
-      mesh.material = this.materials.terraceWhite;
+      baseMat = this.materials.terraceWhite;
     } else if (/marble|murti_ivory/.test(name)) {
-      mesh.material = this.materials.marble;
+      baseMat = this.materials.marble;
     } else if (/dark/.test(name)) {
-      mesh.material = this.materials.sandstoneDark;
+      baseMat = this.materials.sandstoneDark;
     } else if (/warm|trim/.test(name)) {
-      mesh.material = this.materials.sandstoneWarm;
+      baseMat = this.materials.sandstoneWarm;
     } else if (/terra/.test(name)) {
-      mesh.material = this.materials.sandstonePink;
+      baseMat = this.materials.sandstonePink;
     } else {
-      mesh.material = this.materials.sandstoneOchre;
+      baseMat = this.materials.sandstoneOchre;
+    }
+
+    // Apply baked Sculta-3D crevice AO (COLOR_0) strictly on meshes that carry it
+    if (mesh.geometry?.attributes?.color) {
+      if (!baseMat.userData._aoVariant) {
+        const aoMat = baseMat.clone();
+        aoMat.vertexColors = true;
+        baseMat.userData._aoVariant = aoMat;
+      }
+      mesh.material = baseMat.userData._aoVariant;
+    } else {
+      mesh.material = baseMat;
     }
     mesh.castShadow = true;
     mesh.receiveShadow = true;

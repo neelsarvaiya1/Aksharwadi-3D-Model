@@ -1,4 +1,4 @@
-# BAPS Aksharwadi Bhavnagar v2 — Carved Temple Column (height 5.0m)
+# BAPS Aksharwadi Bhavnagar v2 — Blender-Grade Carved Temple Column (height 5.0m)
 sandstone_ochre = (0.78, 0.56, 0.39)
 sandstone_dark = (0.64, 0.43, 0.30)
 sandstone_warm = (0.85, 0.66, 0.50)
@@ -8,18 +8,25 @@ _b1 = box(0.96, 0.96, 0.24, z0=0.0) | bevel(top_rim, 0.04, segs=1)
 _b2 = box(0.84, 0.84, 0.22, z0=0.24) | bevel(sharp, 0.03, segs=1)
 _b3 = box(0.76, 0.76, 0.24, z0=0.46)
 _b4 = box(0.86, 0.86, 0.18, z0=0.70) | bevel(bottom_rim, 0.04, segs=1)
-base_pedestal = union([_b1, _b2, _b3, _b4]) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.68) | smooth(angle=32) | group("column")
+base_pedestal = union([_b1, _b2, _b3, _b4]) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.68) | smooth(angle=32) | vcolor(ao=0.36, low=(0.76,0.72,0.68), high=(1.0,0.99,0.98), axis=z, multiply=true) | group("column")
 
-shaft_oct = cyl(0.35, 1.47, segs=8, z0=0.88) | rot(0, 0, 22.5) | bevel(sharp, 0.025, segs=1) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.58) | smooth(angle=28) | group("column")
+# Fluted octagonal lower shaft with 8 carved vertical shadow grooves!
+_flute = cyl(0.048, 1.24, segs=8, z0=0.99)
+_fpts = [(0.34 * cos(2 * pi * i / 8), 0.34 * sin(2 * pi * i / 8), 0) for i in range(8)]
+shaft_oct = cyl(0.35, 1.47, segs=8, z0=0.88) | rot(0, 0, 22.5) | cut(_flute, at=_fpts) | bevel(sharp, 0.018, segs=1) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.58) | smooth(angle=28) | vcolor(ao=0.32, low=(0.78,0.74,0.70), high=(1.0,0.99,0.98), axis=z, multiply=true) | group("column")
 
-shaft_turned = revolve([(0.30,2.35),(0.39,2.42),(0.39,2.54),(0.32,2.62),(0.35,2.72),(0.31,2.82),(0.29,3.05),(0.28,3.55),(0.34,3.68),(0.36,3.76),(0.30,3.84),(0.32,3.92),(0.41,4.02),(0.43,4.12),(0.36,4.22)], segs=24) | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.50) | smooth(angle=55) | group("column")
+shaft_turned = revolve([(0.30,2.35),(0.39,2.42),(0.39,2.54),(0.32,2.62),(0.35,2.72),(0.31,2.82),(0.29,3.05),(0.28,3.55),(0.34,3.68),(0.36,3.76),(0.30,3.84),(0.32,3.92),(0.41,4.02),(0.43,4.12),(0.36,4.22)], segs=28) | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.50) | smooth(angle=55) | vcolor(ao=0.28, low=(0.82,0.78,0.74), high=(1.0,0.99,0.98), axis=z, multiply=true) | group("column")
 
-neck_ring = torus(0.33, 0.026, segs=24, rings=10) | move(0, 0, 3.72) | mat("gold_accent", color=gold_trim, metallic=0.88, roughness=0.26) | smooth(angle=60) | group("column")
+# Beaded Kirtimukha lotus collar pearls around upper neck
+_pearl = sphere(0.042, segs=10, rings=8) | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.46) | smooth(angle=55)
+inst(_pearl, at=[(0.36 * cos(2 * pi * i / 12), 0.36 * sin(2 * pi * i / 12), 3.74) for i in range(12)], group="column", name="collar_beads")
+
+neck_ring = torus(0.33, 0.026, segs=24, rings=10) | move(0, 0, 3.68) | mat("gold_accent", color=gold_trim, metallic=0.88, roughness=0.26) | smooth(angle=60) | group("column")
 
 _ab1 = box(0.84, 0.84, 0.22, z0=4.22) | bevel(bottom_rim, 0.06, segs=2)
 _ab2 = box(0.98, 0.98, 0.24, z0=4.44) | bevel(sharp, 0.03, segs=1)
 _ab3 = box(1.12, 1.12, 0.32, z0=4.68) | bevel(bottom_rim, 0.05, segs=1)
-capital = union([_ab1, _ab2, _ab3]) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.62) | smooth(angle=32) | group("column")
+capital = union([_ab1, _ab2, _ab3]) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.62) | smooth(angle=32) | vcolor(ao=0.36, low=(0.76,0.72,0.68), high=(1.0,0.99,0.98), axis=z, multiply=true) | group("column")
 
 _bp = [(0.28,3.78),(0.46,3.86),(0.58,4.02),(0.68,4.26),(0.84,4.46),(0.98,4.58),(0.98,4.72),(0.36,4.72),(0.36,4.48),(0.52,4.30),(0.42,4.08),(0.28,3.96)]
-brackets = extrude2d(_bp, -0.09, 0.09, plane="xz") | pattern_radial(4, r=0.0, axis=z) | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.54) | smooth(angle=35) | group("column")
+brackets = extrude2d(_bp, -0.09, 0.09, plane="xz") | pattern_radial(4, r=0.0, axis=z) | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.54) | smooth(angle=35) | vcolor(ao=0.30, low=(0.80,0.76,0.72), high=(1.0,0.99,0.98), axis=z, multiply=true) | group("column")

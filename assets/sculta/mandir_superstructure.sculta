@@ -11,10 +11,15 @@ _roof_slab = box(29.6, 31.8, 1.16, z0=7.08) | move(0, 3.3, 0)
 _dome_cut = cyl(4.75, 2.2, segs=16, at=(0, -2.5, 7.6))
 roof_deck = _roof_slab | cut(_dome_cut) | mat("terrace_white", color=terrace_white, metallic=0.0, roughness=0.52) | smooth(angle=30) | group("entablature")
 
-# Deep overhanging Chhajja stone eaves wrapping entire Mandir
+# Deep overhanging Chhajja stone eaves wrapping entire Mandir + carved modillion corbel bracket array!
 _chh_out = extrude2d([(-16.0,-13.8),(16.0,-13.8),(16.0,20.4),(-16.0,20.4)], 7.06, 7.36)
 _chh_in = extrude2d([(-14.6,-12.4),(14.6,-12.4),(14.6,19.0),(-14.6,19.0)], 6.80, 7.65)
-chhajja_eave = _chh_out | cut(_chh_in) | bevel(top_rim, 0.14, segs=1) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.70) | smooth(angle=30) | group("entablature")
+chhajja_eave = _chh_out | cut(_chh_in) | bevel(top_rim, 0.14, segs=1) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.70) | smooth(angle=30) | vcolor(ao=0.32, low=(0.76,0.72,0.68), high=(1.0,0.99,0.98), axis=z, multiply=true) | group("entablature")
+
+_corb_prof = [(0.0,0.0),(0.82,0.0),(0.82,-0.14),(0.48,-0.32),(0.24,-0.56),(0.0,-0.62)]
+_corb_f = extrude2d(_corb_prof, -0.10, 0.10, plane="yz") | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.60)
+inst(_corb_f, at=[(-13.6 + i * 2.26, -13.15, 7.08) for i in range(13)], rot=[(0,0,180) for i in range(13)], group="entablature/brackets", name="corbels_f")
+inst(_corb_f, at=[(-13.6 + i * 2.26, 19.75, 7.08) for i in range(13)], group="entablature/brackets", name="corbels_b")
 
 # Kangura merlon parapet battlements (LED cornice strip wraps right below in Three.js!)
 _par_out = box(29.8, 32.0, 0.52, z0=8.24) | move(0, 3.3, 0)
@@ -32,13 +37,13 @@ inst(_merlon_s, at=[(14.8, -11.4 + i * 2.1, 8.76) for i in range(15)], group="en
 corner_wl = box(4.8, 4.8, 5.0, z0=2.08) | move(-13.4, -10.8, 0) | bevel(vertical, 0.12, segs=1) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.62) | group("entablature")
 corner_wr = box(4.8, 4.8, 5.0, z0=2.08) | move(13.4, -10.8, 0) | bevel(vertical, 0.12, segs=1) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.62) | group("entablature")
 
-# GRAND HOLLOW CENTRAL RIBBED OCHRE GHUMMAT DOME at (0, -2.5)
+# GRAND HOLLOW CENTRAL RIBBED OCHRE GHUMMAT DOME at (0, -2.5) — 24 sculpted ribs!
 _d_out = revolve([(0, 7.06), (5.45, 7.06), (5.45, 9.75), (5.75, 10.05), (5.75, 10.42), (5.35, 10.85), (5.02, 11.95), (4.35, 13.25), (3.35, 14.35), (2.05, 15.18), (0.8, 15.58), (0, 15.68)], segs=36)
 _d_in = revolve([(0, 6.7), (4.75, 6.7), (4.75, 8.25), (4.62, 9.25), (4.42, 10.2), (4.1, 11.15), (3.75, 11.95), (3.08, 12.75), (2.52, 13.35), (1.72, 13.95), (0.72, 14.45), (0, 14.62)], segs=36)
-main_dome_shell = _d_out | cut(_d_in) | move(0, -2.5, 0) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.56) | smooth(angle=55) | group("domes/main_ghummat")
+main_dome_shell = _d_out | cut(_d_in) | move(0, -2.5, 0) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.56) | smooth(angle=55) | vcolor(ao=0.30, low=(0.80,0.75,0.70), high=(1.0,0.99,0.98), axis=z, multiply=true) | group("domes/main_ghummat")
 
-_ext_rib = arc_tube(center=(0, 0, 10.45), rx=5.22, rz=5.12, start=10, end=86, r=0.14) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.62) | smooth(angle=55)
-main_dome_ribs = _ext_rib | pattern_radial(16, r=0.0, axis=z) | move(0, -2.5, 0) | group("domes/main_ghummat")
+_ext_rib = arc_tube(center=(0, 0, 10.45), rx=5.22, rz=5.12, start=10, end=86, r=0.12) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.62) | smooth(angle=55)
+main_dome_ribs = _ext_rib | pattern_radial(24, r=0.0, axis=z) | move(0, -2.5, 0) | group("domes/main_ghummat")
 _main_dome_amalaka_disc = revolve([(0, 0), (1.246, 0), (1.6732, 0.1716), (1.78, 0.39), (1.6732, 0.6084), (1.246, 0.78), (0, 0.78)], segs=32)
 _main_dome_amalaka_notch = cyl(0.1958, 0.975, segs=8)
 main_dome_amalaka = _main_dome_amalaka_disc | cut(_main_dome_amalaka_notch, at=[(1.8334, 0, 0.39), (1.7591, 0.5165, 0.39), (1.5424, 0.9912, 0.39), (1.2006, 1.3856, 0.39), (0.7616, 1.6677, 0.39), (0.2609, 1.8147, 0.39), (-0.2609, 1.8147, 0.39), (-0.7616, 1.6677, 0.39), (-1.2006, 1.3856, 0.39), (-1.5424, 0.9912, 0.39), (-1.7591, 0.5165, 0.39), (-1.8334, 0, 0.39), (-1.7591, -0.5165, 0.39), (-1.5424, -0.9912, 0.39), (-1.2006, -1.3856, 0.39), (-0.7616, -1.6677, 0.39), (-0.2609, -1.8147, 0.39), (0.2609, -1.8147, 0.39), (0.7616, -1.6677, 0.39), (1.2006, -1.3856, 0.39), (1.5424, -0.9912, 0.39), (1.7591, -0.5165, 0.39)])
@@ -441,9 +446,13 @@ front_corner_r_pole = union([_front_corner_r_mp, _front_corner_r_mt]) | mat("bra
 # 3 PROJECTING REAR SAMARAN SANCTUM BASTIONS (EXACT Back Shots Photos 5, 6, 7!)
 # --- REAR BASTION: rb_center ---
 
-rb_center_core = box(4.8, 3.4, 5, z0=2.08) | move(0, 20.7, 0) | bevel(vertical, 0.14, segs=1) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.62) | smooth(angle=30) | group("rear_bastions/rb_center")
+_rb_center_raw = box(4.8, 3.4, 5, z0=2.08) | move(0, 20.7, 0) | bevel(vertical, 0.14, segs=1)
+_rb_center_niche = box(2.112, 0.42, 2.35, z0=3.33) | move(0, 22.48, 0)
+rb_center_core = _rb_center_raw | cut(_rb_center_niche) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.62) | smooth(angle=30) | vcolor(ao=0.30, low=(0.76,0.72,0.68), high=(1.0,0.99,0.98), axis=z, multiply=true) | group("rear_bastions/rb_center")
 
 rb_center_molding = box(5.35, 3.95, 0.42, z0=6.66) | move(0, 20.7, 0) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.68) | group("rear_bastions/rb_center")
+
+rb_center_plinth = box(5.28, 3.88, 0.56, z0=2.08) | move(0, 20.7, 0) | bevel(top_rim, 0.08, segs=1) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.72) | group("rear_bastions/rb_center")
 
 _rb_center_s0 = box(5.15, 3.75, 0.5029, z0=7.08)
 
@@ -459,14 +468,18 @@ _rb_center_s5 = box(2.7037, 1.9688, 0.5029, z0=9.7943)
 
 _rb_center_s6 = box(2.2145, 1.6125, 0.5029, z0=10.3371)
 
-rb_center_samaran = union([_rb_center_s0, _rb_center_s1, _rb_center_s2, _rb_center_s3, _rb_center_s4, _rb_center_s5, _rb_center_s6]) | move(0, 20.7, 0) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.58) | smooth(angle=28) | group("rear_bastions/rb_center")
+rb_center_samaran = union([_rb_center_s0, _rb_center_s1, _rb_center_s2, _rb_center_s3, _rb_center_s4, _rb_center_s5, _rb_center_s6]) | move(0, 20.7, 0) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.58) | smooth(angle=28) | vcolor(ao=0.32, low=(0.74,0.70,0.66), high=(1.0,0.99,0.98), axis=z, multiply=true) | group("rear_bastions/rb_center")
 
 rb_center_kal = revolve([(0, 0), (0.2116, 0), (0.1932, 0.092), (0.1104, 0.1564), (0.2024, 0.3036), (0.184, 0.4324), (0.0828, 0.5336), (0.1196, 0.6256), (0.0506, 0.736), (0.0736, 0.8096), (0.0207, 1.0304), (0, 1.1408)], segs=18) | move(0, 20.7, 10.84) | mat("gold_kalash", color=gold_kalash, metallic=0.95, roughness=0.16) | smooth(angle=60) | group("rear_bastions/rb_center")
 # --- REAR BASTION: rb_left ---
 
-rb_left_core = box(3.8, 2.9, 5, z0=2.08) | move(-7.4, 20.45, 0) | bevel(vertical, 0.14, segs=1) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.62) | smooth(angle=30) | group("rear_bastions/rb_left")
+_rb_left_raw = box(3.8, 2.9, 5, z0=2.08) | move(-7.4, 20.45, 0) | bevel(vertical, 0.14, segs=1)
+_rb_left_niche = box(1.672, 0.42, 2.35, z0=3.33) | move(-7.4, 21.98, 0)
+rb_left_core = _rb_left_raw | cut(_rb_left_niche) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.62) | smooth(angle=30) | vcolor(ao=0.30, low=(0.76,0.72,0.68), high=(1.0,0.99,0.98), axis=z, multiply=true) | group("rear_bastions/rb_left")
 
 rb_left_molding = box(4.35, 3.45, 0.42, z0=6.66) | move(-7.4, 20.45, 0) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.68) | group("rear_bastions/rb_left")
+
+rb_left_plinth = box(4.28, 3.38, 0.56, z0=2.08) | move(-7.4, 20.45, 0) | bevel(top_rim, 0.08, segs=1) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.72) | group("rear_bastions/rb_left")
 
 _rb_left_s0 = box(4.15, 3.25, 0.4171, z0=7.08)
 
@@ -482,14 +495,18 @@ _rb_left_s5 = box(2.1787, 1.7063, 0.4171, z0=9.3657)
 
 _rb_left_s6 = box(1.7845, 1.3975, 0.4171, z0=9.8229)
 
-rb_left_samaran = union([_rb_left_s0, _rb_left_s1, _rb_left_s2, _rb_left_s3, _rb_left_s4, _rb_left_s5, _rb_left_s6]) | move(-7.4, 20.45, 0) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.58) | smooth(angle=28) | group("rear_bastions/rb_left")
+rb_left_samaran = union([_rb_left_s0, _rb_left_s1, _rb_left_s2, _rb_left_s3, _rb_left_s4, _rb_left_s5, _rb_left_s6]) | move(-7.4, 20.45, 0) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.58) | smooth(angle=28) | vcolor(ao=0.32, low=(0.74,0.70,0.66), high=(1.0,0.99,0.98), axis=z, multiply=true) | group("rear_bastions/rb_left")
 
 rb_left_kal = revolve([(0, 0), (0.2116, 0), (0.1932, 0.092), (0.1104, 0.1564), (0.2024, 0.3036), (0.184, 0.4324), (0.0828, 0.5336), (0.1196, 0.6256), (0.0506, 0.736), (0.0736, 0.8096), (0.0207, 1.0304), (0, 1.1408)], segs=18) | move(-7.4, 20.45, 10.24) | mat("gold_kalash", color=gold_kalash, metallic=0.95, roughness=0.16) | smooth(angle=60) | group("rear_bastions/rb_left")
 # --- REAR BASTION: rb_right ---
 
-rb_right_core = box(3.8, 2.9, 5, z0=2.08) | move(7.4, 20.45, 0) | bevel(vertical, 0.14, segs=1) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.62) | smooth(angle=30) | group("rear_bastions/rb_right")
+_rb_right_raw = box(3.8, 2.9, 5, z0=2.08) | move(7.4, 20.45, 0) | bevel(vertical, 0.14, segs=1)
+_rb_right_niche = box(1.672, 0.42, 2.35, z0=3.33) | move(7.4, 21.98, 0)
+rb_right_core = _rb_right_raw | cut(_rb_right_niche) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.62) | smooth(angle=30) | vcolor(ao=0.30, low=(0.76,0.72,0.68), high=(1.0,0.99,0.98), axis=z, multiply=true) | group("rear_bastions/rb_right")
 
 rb_right_molding = box(4.35, 3.45, 0.42, z0=6.66) | move(7.4, 20.45, 0) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.68) | group("rear_bastions/rb_right")
+
+rb_right_plinth = box(4.28, 3.38, 0.56, z0=2.08) | move(7.4, 20.45, 0) | bevel(top_rim, 0.08, segs=1) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.72) | group("rear_bastions/rb_right")
 
 _rb_right_s0 = box(4.15, 3.25, 0.4171, z0=7.08)
 
@@ -505,6 +522,6 @@ _rb_right_s5 = box(2.1787, 1.7063, 0.4171, z0=9.3657)
 
 _rb_right_s6 = box(1.7845, 1.3975, 0.4171, z0=9.8229)
 
-rb_right_samaran = union([_rb_right_s0, _rb_right_s1, _rb_right_s2, _rb_right_s3, _rb_right_s4, _rb_right_s5, _rb_right_s6]) | move(7.4, 20.45, 0) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.58) | smooth(angle=28) | group("rear_bastions/rb_right")
+rb_right_samaran = union([_rb_right_s0, _rb_right_s1, _rb_right_s2, _rb_right_s3, _rb_right_s4, _rb_right_s5, _rb_right_s6]) | move(7.4, 20.45, 0) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.58) | smooth(angle=28) | vcolor(ao=0.32, low=(0.74,0.70,0.66), high=(1.0,0.99,0.98), axis=z, multiply=true) | group("rear_bastions/rb_right")
 
 rb_right_kal = revolve([(0, 0), (0.2116, 0), (0.1932, 0.092), (0.1104, 0.1564), (0.2024, 0.3036), (0.184, 0.4324), (0.0828, 0.5336), (0.1196, 0.6256), (0.0506, 0.736), (0.0736, 0.8096), (0.0207, 1.0304), (0, 1.1408)], segs=18) | move(7.4, 20.45, 10.24) | mat("gold_kalash", color=gold_kalash, metallic=0.95, roughness=0.16) | smooth(angle=60) | group("rear_bastions/rb_right")

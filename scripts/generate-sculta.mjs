@@ -197,11 +197,15 @@ ${tag}_ribs = _${tag}_rib | pattern_radial(12, r=0.0, axis=z) | move(${fmt(cx)},
 ${tag}_kal = revolve(${pts2(kalashaProfile(r * 0.20))}, segs=18) | move(${fmt(cx)}, ${fmt(cy)}, ${fmt(zBase + h - 0.04)}) | mat("gold_kalash", color=gold_kalash, metallic=0.95, roughness=0.16) | smooth(angle=60) | group("domes/${tag}")`;
 }
 
-// Projecting rear Samaran Sanctum Bastion (EXACT match to Photos 5, 6, 7!)
+// Projecting rear Samaran Sanctum Bastion (EXACT match to Photos 5, 6, 7 — sculpted niches + pilasters!)
 function rearBastionCode(tag, cx, yStart, bw, bd, zBase = 2.08, zWallTop = 7.08, samaranH = 3.6) {
   const lines = [`# --- REAR BASTION: ${tag} ---`];
-  lines.push(`${tag}_core = box(${fmt(bw)}, ${fmt(bd)}, ${fmt(zWallTop - zBase)}, z0=${fmt(zBase)}) | move(${fmt(cx)}, ${fmt(yStart + bd / 2)}, 0) | bevel(vertical, 0.14, segs=1) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.62) | smooth(angle=30) | group("rear_bastions/${tag}")`);
-  lines.push(`${tag}_molding = box(${fmt(bw + 0.55)}, ${fmt(bd + 0.55)}, 0.42, z0=${fmt(zWallTop - 0.42)}) | move(${fmt(cx)}, ${fmt(yStart + bd / 2)}, 0) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.68) | group("rear_bastions/${tag}")`);
+  const cy = yStart + bd / 2;
+  lines.push(`_${tag}_raw = box(${fmt(bw)}, ${fmt(bd)}, ${fmt(zWallTop - zBase)}, z0=${fmt(zBase)}) | move(${fmt(cx)}, ${fmt(cy)}, 0) | bevel(vertical, 0.14, segs=1)
+_${tag}_niche = box(${fmt(bw * 0.44)}, 0.42, 2.35, z0=${fmt(zBase + 1.25)}) | move(${fmt(cx)}, ${fmt(yStart + bd + 0.08)}, 0)
+${tag}_core = _${tag}_raw | cut(_${tag}_niche) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.62) | smooth(angle=30) | vcolor(ao=0.30, low=(0.76,0.72,0.68), high=(1.0,0.99,0.98), axis=z, multiply=true) | group("rear_bastions/${tag}")`);
+  lines.push(`${tag}_molding = box(${fmt(bw + 0.55)}, ${fmt(bd + 0.55)}, 0.42, z0=${fmt(zWallTop - 0.42)}) | move(${fmt(cx)}, ${fmt(cy)}, 0) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.68) | group("rear_bastions/${tag}")`);
+  lines.push(`${tag}_plinth = box(${fmt(bw + 0.48)}, ${fmt(bd + 0.48)}, 0.56, z0=${fmt(zBase)}) | move(${fmt(cx)}, ${fmt(cy)}, 0) | bevel(top_rim, 0.08, segs=1) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.72) | group("rear_bastions/${tag}")`);
 
   const tiers = 7;
   const sNames = [];
@@ -215,8 +219,8 @@ function rearBastionCode(tag, cx, yStart, bw, bd, zBase = 2.08, zWallTop = 7.08,
     lines.push(`${sn} = box(${fmt(sw)}, ${fmt(sd)}, ${fmt(z1 - z0)}, z0=${fmt(z0)})`);
     sNames.push(sn);
   }
-  lines.push(`${tag}_samaran = union([${sNames.join(', ')}]) | move(${fmt(cx)}, ${fmt(yStart + bd / 2)}, 0) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.58) | smooth(angle=28) | group("rear_bastions/${tag}")`);
-  lines.push(`${tag}_kal = revolve(${pts2(kalashaProfile(0.46))}, segs=18) | move(${fmt(cx)}, ${fmt(yStart + bd / 2)}, ${fmt(zWallTop + samaranH - 0.04)}) | mat("gold_kalash", color=gold_kalash, metallic=0.95, roughness=0.16) | smooth(angle=60) | group("rear_bastions/${tag}")`);
+  lines.push(`${tag}_samaran = union([${sNames.join(', ')}]) | move(${fmt(cx)}, ${fmt(cy)}, 0) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.58) | smooth(angle=28) | vcolor(ao=0.32, low=(0.74,0.70,0.66), high=(1.0,0.99,0.98), axis=z, multiply=true) | group("rear_bastions/${tag}")`);
+  lines.push(`${tag}_kal = revolve(${pts2(kalashaProfile(0.46))}, segs=18) | move(${fmt(cx)}, ${fmt(cy)}, ${fmt(zWallTop + samaranH - 0.04)}) | mat("gold_kalash", color=gold_kalash, metallic=0.95, roughness=0.16) | smooth(angle=60) | group("rear_bastions/${tag}")`);
   return lines.join('\n\n');
 }
 
@@ -263,8 +267,8 @@ _rs = [box(5.6, 0.40 * (8 - i) + 0.4, 0.18, at=(0, 20.8 + (0.40 * (8 - i)) / 2, 
 rear_stairs = union(_rs) | mat("marble_steps", color=marble_cream, metallic=0.0, roughness=0.26) | group("plinth/stairs")
 `;
 
-// ---------- 2. CARVED COLUMN (5.0m tall, ochre sandstone + cream turned collar) ----------
-const columnScript = `# BAPS Aksharwadi Bhavnagar v2 — Carved Temple Column (height 5.0m)
+// ---------- 2. BLENDER-GRADE CARVED COLUMN (fluted shaft + beaded collar + baked AO!) ----------
+const columnScript = `# BAPS Aksharwadi Bhavnagar v2 — Blender-Grade Carved Temple Column (height 5.0m)
 sandstone_ochre = (0.78, 0.56, 0.39)
 sandstone_dark = (0.64, 0.43, 0.30)
 sandstone_warm = (0.85, 0.66, 0.50)
@@ -274,21 +278,28 @@ _b1 = box(0.96, 0.96, 0.24, z0=0.0) | bevel(top_rim, 0.04, segs=1)
 _b2 = box(0.84, 0.84, 0.22, z0=0.24) | bevel(sharp, 0.03, segs=1)
 _b3 = box(0.76, 0.76, 0.24, z0=0.46)
 _b4 = box(0.86, 0.86, 0.18, z0=0.70) | bevel(bottom_rim, 0.04, segs=1)
-base_pedestal = union([_b1, _b2, _b3, _b4]) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.68) | smooth(angle=32) | group("column")
+base_pedestal = union([_b1, _b2, _b3, _b4]) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.68) | smooth(angle=32) | vcolor(ao=0.36, low=(0.76,0.72,0.68), high=(1.0,0.99,0.98), axis=z, multiply=true) | group("column")
 
-shaft_oct = cyl(0.35, 1.47, segs=8, z0=0.88) | rot(0, 0, 22.5) | bevel(sharp, 0.025, segs=1) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.58) | smooth(angle=28) | group("column")
+# Fluted octagonal lower shaft with 8 carved vertical shadow grooves!
+_flute = cyl(0.048, 1.24, segs=8, z0=0.99)
+_fpts = [(0.34 * cos(2 * pi * i / 8), 0.34 * sin(2 * pi * i / 8), 0) for i in range(8)]
+shaft_oct = cyl(0.35, 1.47, segs=8, z0=0.88) | rot(0, 0, 22.5) | cut(_flute, at=_fpts) | bevel(sharp, 0.018, segs=1) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.58) | smooth(angle=28) | vcolor(ao=0.32, low=(0.78,0.74,0.70), high=(1.0,0.99,0.98), axis=z, multiply=true) | group("column")
 
-shaft_turned = revolve([(0.30,2.35),(0.39,2.42),(0.39,2.54),(0.32,2.62),(0.35,2.72),(0.31,2.82),(0.29,3.05),(0.28,3.55),(0.34,3.68),(0.36,3.76),(0.30,3.84),(0.32,3.92),(0.41,4.02),(0.43,4.12),(0.36,4.22)], segs=24) | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.50) | smooth(angle=55) | group("column")
+shaft_turned = revolve([(0.30,2.35),(0.39,2.42),(0.39,2.54),(0.32,2.62),(0.35,2.72),(0.31,2.82),(0.29,3.05),(0.28,3.55),(0.34,3.68),(0.36,3.76),(0.30,3.84),(0.32,3.92),(0.41,4.02),(0.43,4.12),(0.36,4.22)], segs=28) | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.50) | smooth(angle=55) | vcolor(ao=0.28, low=(0.82,0.78,0.74), high=(1.0,0.99,0.98), axis=z, multiply=true) | group("column")
 
-neck_ring = torus(0.33, 0.026, segs=24, rings=10) | move(0, 0, 3.72) | mat("gold_accent", color=gold_trim, metallic=0.88, roughness=0.26) | smooth(angle=60) | group("column")
+# Beaded Kirtimukha lotus collar pearls around upper neck
+_pearl = sphere(0.042, segs=10, rings=8) | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.46) | smooth(angle=55)
+inst(_pearl, at=[(0.36 * cos(2 * pi * i / 12), 0.36 * sin(2 * pi * i / 12), 3.74) for i in range(12)], group="column", name="collar_beads")
+
+neck_ring = torus(0.33, 0.026, segs=24, rings=10) | move(0, 0, 3.68) | mat("gold_accent", color=gold_trim, metallic=0.88, roughness=0.26) | smooth(angle=60) | group("column")
 
 _ab1 = box(0.84, 0.84, 0.22, z0=4.22) | bevel(bottom_rim, 0.06, segs=2)
 _ab2 = box(0.98, 0.98, 0.24, z0=4.44) | bevel(sharp, 0.03, segs=1)
 _ab3 = box(1.12, 1.12, 0.32, z0=4.68) | bevel(bottom_rim, 0.05, segs=1)
-capital = union([_ab1, _ab2, _ab3]) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.62) | smooth(angle=32) | group("column")
+capital = union([_ab1, _ab2, _ab3]) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.62) | smooth(angle=32) | vcolor(ao=0.36, low=(0.76,0.72,0.68), high=(1.0,0.99,0.98), axis=z, multiply=true) | group("column")
 
 _bp = [(0.28,3.78),(0.46,3.86),(0.58,4.02),(0.68,4.26),(0.84,4.46),(0.98,4.58),(0.98,4.72),(0.36,4.72),(0.36,4.48),(0.52,4.30),(0.42,4.08),(0.28,3.96)]
-brackets = extrude2d(_bp, -0.09, 0.09, plane="xz") | pattern_radial(4, r=0.0, axis=z) | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.54) | smooth(angle=35) | group("column")
+brackets = extrude2d(_bp, -0.09, 0.09, plane="xz") | pattern_radial(4, r=0.0, axis=z) | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.54) | smooth(angle=35) | vcolor(ao=0.30, low=(0.80,0.76,0.72), high=(1.0,0.99,0.98), axis=z, multiply=true) | group("column")
 `;
 
 // ---------- 3. TORANA ARCH (warm sandstone matching facade!) ----------
@@ -347,10 +358,15 @@ _roof_slab = box(29.6, 31.8, 1.16, z0=7.08) | move(0, 3.3, 0)
 _dome_cut = cyl(4.75, 2.2, segs=16, at=(0, -2.5, 7.6))
 roof_deck = _roof_slab | cut(_dome_cut) | mat("terrace_white", color=terrace_white, metallic=0.0, roughness=0.52) | smooth(angle=30) | group("entablature")
 
-# Deep overhanging Chhajja stone eaves wrapping entire Mandir
+# Deep overhanging Chhajja stone eaves wrapping entire Mandir + carved modillion corbel bracket array!
 _chh_out = extrude2d([(-16.0,-13.8),(16.0,-13.8),(16.0,20.4),(-16.0,20.4)], 7.06, 7.36)
 _chh_in = extrude2d([(-14.6,-12.4),(14.6,-12.4),(14.6,19.0),(-14.6,19.0)], 6.80, 7.65)
-chhajja_eave = _chh_out | cut(_chh_in) | bevel(top_rim, 0.14, segs=1) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.70) | smooth(angle=30) | group("entablature")
+chhajja_eave = _chh_out | cut(_chh_in) | bevel(top_rim, 0.14, segs=1) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.70) | smooth(angle=30) | vcolor(ao=0.32, low=(0.76,0.72,0.68), high=(1.0,0.99,0.98), axis=z, multiply=true) | group("entablature")
+
+_corb_prof = [(0.0,0.0),(0.82,0.0),(0.82,-0.14),(0.48,-0.32),(0.24,-0.56),(0.0,-0.62)]
+_corb_f = extrude2d(_corb_prof, -0.10, 0.10, plane="yz") | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.60)
+inst(_corb_f, at=[(-13.6 + i * 2.26, -13.15, 7.08) for i in range(13)], rot=[(0,0,180) for i in range(13)], group="entablature/brackets", name="corbels_f")
+inst(_corb_f, at=[(-13.6 + i * 2.26, 19.75, 7.08) for i in range(13)], group="entablature/brackets", name="corbels_b")
 
 # Kangura merlon parapet battlements (LED cornice strip wraps right below in Three.js!)
 _par_out = box(29.8, 32.0, 0.52, z0=8.24) | move(0, 3.3, 0)
@@ -368,13 +384,13 @@ inst(_merlon_s, at=[(14.8, -11.4 + i * 2.1, 8.76) for i in range(15)], group="en
 corner_wl = box(4.8, 4.8, 5.0, z0=2.08) | move(-13.4, -10.8, 0) | bevel(vertical, 0.12, segs=1) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.62) | group("entablature")
 corner_wr = box(4.8, 4.8, 5.0, z0=2.08) | move(13.4, -10.8, 0) | bevel(vertical, 0.12, segs=1) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.62) | group("entablature")
 
-# GRAND HOLLOW CENTRAL RIBBED OCHRE GHUMMAT DOME at (0, -2.5)
+# GRAND HOLLOW CENTRAL RIBBED OCHRE GHUMMAT DOME at (0, -2.5) — 24 sculpted ribs!
 _d_out = revolve(${pts2(domeOuterProf)}, segs=36)
 _d_in = revolve(${pts2(domeInnerProf)}, segs=36)
-main_dome_shell = _d_out | cut(_d_in) | move(0, -2.5, 0) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.56) | smooth(angle=55) | group("domes/main_ghummat")
+main_dome_shell = _d_out | cut(_d_in) | move(0, -2.5, 0) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.56) | smooth(angle=55) | vcolor(ao=0.30, low=(0.80,0.75,0.70), high=(1.0,0.99,0.98), axis=z, multiply=true) | group("domes/main_ghummat")
 
-_ext_rib = arc_tube(center=(0, 0, 10.45), rx=5.22, rz=5.12, start=10, end=86, r=0.14) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.62) | smooth(angle=55)
-main_dome_ribs = _ext_rib | pattern_radial(16, r=0.0, axis=z) | move(0, -2.5, 0) | group("domes/main_ghummat")
+_ext_rib = arc_tube(center=(0, 0, 10.45), rx=5.22, rz=5.12, start=10, end=86, r=0.12) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.62) | smooth(angle=55)
+main_dome_ribs = _ext_rib | pattern_radial(24, r=0.0, axis=z) | move(0, -2.5, 0) | group("domes/main_ghummat")
 ${amalakaCode('main_dome_amalaka', 1.78, 0.78, 0, -2.5, 15.55, 22, 'domes/main_ghummat')}
 main_dome_kalasha = revolve(${pts2(kalashaProfile(1.04))}, segs=26) | move(0, -2.5, 16.25) | mat("gold_kalash", color=gold_kalash, metallic=0.95, roughness=0.16) | smooth(angle=60) | group("domes/main_ghummat")
 dome_chandelier = revolve(${pts2(chandProf)}, segs=22) | move(0, -2.5, 0) | mat("gold_kalash", color=gold_kalash, metallic=0.92, roughness=0.16) | smooth(angle=60) | group("domes/main_ghummat")
@@ -456,54 +472,63 @@ _diya_proto = revolve(${pts2(diyaProf)}, segs=18) | mat("brass_diya", color=gold
 inst(_diya_proto, at=[(-3.1, 8.8, 2.08), (3.1, 8.8, 2.08), (-9.8, 8.8, 2.08), (9.8, 8.8, 2.08), (-2.6, -10.8, 2.08), (2.6, -10.8, 2.08)], group="garbhagruha/diyas", name="diya_stands")
 `;
 
-// ---------- 6. FREE-STANDING OPEN TRIPLE-ARCHED "AKSHAR DWAR" (EXACT Photo 3!!) ----------
-const aksharDwarScript = `# BAPS Aksharwadi Bhavnagar v2 — Free-Standing Triple-Arched "AKSHAR DWAR" (Photo 3!)
-# Features: 4 twin-clustered carved pillars + 3 open scalloped passages + HOLLOW PIERCED MAKARA-TORANA CROWNS!
+// ---------- 6. BLENDER-GRADE FREE-STANDING OPEN TRIPLE-ARCHED "AKSHAR DWAR" (EXACT Photo 3!!) ----------
+const aksharDwarScript = `# BAPS Aksharwadi Bhavnagar v2 — Blender-Grade Triple-Arched "AKSHAR DWAR" (Photo 3!)
+# Features: 4 carved niche piers + 3 open scalloped passages + RADIALLY SPOKED HOLLOW MAKARA-TORANA CROWNS + baked AO!
 sandstone_ochre = (0.79, 0.57, 0.40)
 sandstone_dark = (0.64, 0.43, 0.30)
 sandstone_warm = (0.86, 0.67, 0.50)
 
-# 4 Carved Pillar Piers (X = -7.6, -3.1, +3.1, +7.6; twin-clustered depths matching Photo 3!)
-_p_base = box(1.48, 2.15, 0.92, z0=0.0) | bevel(top_rim, 0.08, segs=1)
+# 4 Carved Niche Pillar Piers (recessed front/back devotional niches!)
+_p_base_raw = box(1.52, 2.18, 0.92, z0=0.0) | bevel(top_rim, 0.08, segs=1)
+_p_niche_f = box(0.68, 0.40, 0.52, at=(0, -1.02, 0.46))
+_p_niche_b = box(0.68, 0.40, 0.52, at=(0, 1.02, 0.46))
+_p_base = _p_base_raw | cut(_p_niche_f) | cut(_p_niche_b)
 _p_sh1 = box(1.06, 1.72, 3.65, z0=0.92) | bevel(vertical, 0.08, segs=1)
-_p_mid = box(1.26, 1.94, 0.42, z0=2.55)
-_p_cap = box(1.42, 2.12, 0.65, z0=4.57) | bevel(bottom_rim, 0.12, segs=1)
-_pier = union([_p_base, _p_sh1, _p_mid, _p_cap]) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.60) | smooth(angle=32)
+_p_mid = box(1.30, 1.98, 0.42, z0=2.55) | bevel(sharp, 0.04, segs=1)
+_p_cap = box(1.46, 2.14, 0.65, z0=4.57) | bevel(bottom_rim, 0.12, segs=1)
+_pier = union([_p_base, _p_sh1, _p_mid, _p_cap]) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.60) | smooth(angle=32) | vcolor(ao=0.38, low=(0.74,0.70,0.66), high=(1.0,0.99,0.98), axis=z, multiply=true)
 inst(_pier, at=[(-7.6, 0, 0), (-3.1, 0, 0), (3.1, 0, 0), (7.6, 0, 0)], group="akshar_dwar/piers", name="piers")
 
-# Central taller raised lintel bay (Z=5.22..6.65) + scalloped open arch spanning X=-3.1..+3.1
-center_lintel = box(7.6, 2.38, 0.72, z0=5.95) | bevel(bottom_rim, 0.12, segs=1) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.66) | group("akshar_dwar")
+# Central taller raised lintel bay (Z=5.22..6.65) + overhanging chhajja eaves
+center_lintel = box(7.6, 2.38, 0.72, z0=5.95) | bevel(bottom_rim, 0.12, segs=1) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.66) | vcolor(ao=0.30, low=(0.80,0.76,0.72), high=(1.0,0.99,0.98), axis=z, multiply=true) | group("akshar_dwar")
 center_cornice = box(8.35, 2.95, 0.36, z0=6.67) | bevel(bottom_rim, 0.12, segs=1) | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.58) | group("akshar_dwar")
 center_upper = box(6.8, 2.05, 0.75, z0=7.03) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.60) | group("akshar_dwar")
 
-# Side flanking lintels & overhanging chhajja eaves (lower than center bay, exact Photo 3!)
+# Side flanking lintels & overhanging chhajja eaves
 _side_l = box(5.4, 2.05, 0.60, z0=5.18) | bevel(bottom_rim, 0.10, segs=1) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.66)
 _side_c = box(6.05, 2.65, 0.30, z0=5.78) | bevel(bottom_rim, 0.10, segs=1) | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.58)
 _side_unit = union([_side_l, _side_c])
 inst(_side_unit, at=[(-5.35, 0, 0), (5.35, 0, 0)], group="akshar_dwar/sides", name="side_lintels")
 
 # Central wide open scalloped arch + 2 flanking side scalloped arches!
-_c_arch = extrude2d(${pts2(buildToranaPts(2.58, 2.38, 1.48, 1.65))}, -0.35, 0.35, plane="xz") | move(0, 0, 5.95) | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.56) | smooth(angle=35)
-center_arch = _c_arch | group("akshar_dwar")
+center_arch = extrude2d(${pts2(buildToranaPts(2.58, 2.38, 1.48, 1.65))}, -0.35, 0.35, plane="xz") | move(0, 0, 5.95) | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.56) | smooth(angle=35) | group("akshar_dwar")
 _s_arch = extrude2d(${pts2(buildToranaPts(1.72, 1.56, 1.08, 1.25))}, -0.28, 0.28, plane="xz") | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.56) | smooth(angle=35)
 inst(_s_arch, at=[(-5.35, 0, 5.18), (5.35, 0, 5.18)], group="akshar_dwar/sides", name="side_arches")
 
-# ICONIC HOLLOW PIERCED MAKARA-TORANA CROWN (sky shines right through it — exact Photo 3!)
-_cm_outer = arc_tube(center=(0, 0, 7.65), rx=2.65, rz=2.85, start=0, end=180, r=0.22)
-_cm_inner = arc_tube(center=(0, 0, 7.65), rx=1.75, rz=1.92, start=0, end=180, r=0.16)
+# ICONIC HOLLOW PIERCED MAKARA-TORANA CROWN WITH RADIAL FILIGREE SPOKES!
+_cm_outer = arc_tube(center=(0, 0, 7.65), rx=2.68, rz=2.88, start=0, end=180, r=0.22)
+_cm_inner = arc_tube(center=(0, 0, 7.65), rx=1.74, rz=1.90, start=0, end=180, r=0.16)
 _cm_top = revolve([(0,10.50),(0.45,10.50),(0.38,10.88),(0.18,11.20),(0,11.40)], segs=18)
 _cm_fin_l = revolve([(0,7.78),(0.46,7.78),(0.40,8.25),(0.18,8.65),(0,8.85)], segs=16) | move(-2.85, 0, 0)
 _cm_fin_r = revolve([(0,7.78),(0.46,7.78),(0.40,8.25),(0.18,8.65),(0,8.85)], segs=16) | move(2.85, 0, 0)
 center_makara_crown = union([_cm_outer, _cm_inner, _cm_top, _cm_fin_l, _cm_fin_r]) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.56) | smooth(angle=45) | group("akshar_dwar/crown")
-_cm_bead = sphere(0.19, segs=12, rings=8) | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.54) | smooth(angle=50)
+
+# Radial stone filigree spokes + beaded lotus spheres connecting inner & outer arch rings!
+_spoke = cyl(0.085, 1.04, segs=10) | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.54) | smooth(angle=45)
+inst(_spoke, at=[(2.22 * cos(pi * i / 8), 0, 7.65 + 2.38 * sin(pi * i / 8)) for i in range(1, 8)], rot=[(0, 90 - i * 22.5, 0) for i in range(1, 8)], group="akshar_dwar/crown", name="crown_spokes")
+_cm_bead = sphere(0.18, segs=12, rings=8) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.54) | smooth(angle=50)
 inst(_cm_bead, at=[(2.22 * cos(pi * i / 8), 0, 7.65 + 2.38 * sin(pi * i / 8)) for i in range(1, 8)], group="akshar_dwar/crown", name="crown_beads")
 
-# Side pierced Makara-Torana mini crowns (X = ±5.35)
+# Side pierced Makara-Torana mini crowns (X = ±5.35) with radial spokes!
 _sm_out = arc_tube(center=(0, 0, 6.08), rx=1.48, rz=1.55, start=0, end=180, r=0.16)
 _sm_in = arc_tube(center=(0, 0, 6.08), rx=0.92, rz=1.02, start=0, end=180, r=0.12)
 _sm_top = revolve([(0,7.62),(0.30,7.62),(0.24,7.92),(0,8.22)], segs=14)
 _sm_unit = union([_sm_out, _sm_in, _sm_top]) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.56) | smooth(angle=45)
 inst(_sm_unit, at=[(-5.35, 0, 0), (5.35, 0, 0)], group="akshar_dwar/crown", name="side_crowns")
+_sm_sp = cyl(0.06, 0.56, segs=8) | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.54)
+inst(_sm_sp, at=[(-5.35 + 1.20 * cos(pi * i / 4), 0, 6.08 + 1.28 * sin(pi * i / 4)) for i in range(1, 4)], rot=[(0, 90 - i * 45, 0) for i in range(1, 4)], group="akshar_dwar/crown", name="side_spokes_l")
+inst(_sm_sp, at=[(5.35 + 1.20 * cos(pi * i / 4), 0, 6.08 + 1.28 * sin(pi * i / 4)) for i in range(1, 4)], rot=[(0, 90 - i * 45, 0) for i in range(1, 4)], group="akshar_dwar/crown", name="side_spokes_r")
 `;
 
 // ---------- 7. TERRACOTTA-PINK PARIKRAMA CHHATRI (Photos 1 & 2 colonnade kiosks!) ----------

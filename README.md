@@ -1,44 +1,28 @@
-# Aksharwadi BAPS Mandir — Bhavnagar 3D Replica
+# Aksharwadi BAPS Mandir — Bhavnagar 3D Replica (v2)
 
-Interactive, hardware-accelerated 3D architectural replica of **BAPS Shri Swaminarayan Mandir (Aksharwadi), Bhavnagar**, combining precision procedural solid modeling with **[Sculta-3D](https://github.com/wrong-nebula/sculta)** and dual real-time rendering engines (**Three.js** & **Babylon.js 9 WebGPU**).
+Live, GPU-accelerated, photo-matched 3D replica of **BAPS Shri Swaminarayan Mandir (Aksharwadi), Bhavnagar** — built with **[Sculta-3D](https://github.com/wrong-nebula/sculta)** (Blender-grade watertight procedural CAD with baked crevice AO), **Three.js**, and **Babylon.js 9 WebGPU**.
+
+**Live Site:** https://neelsarvaiya1.github.io/Aksharwadi-3D-Model/
 
 ## Highlights
 
-- **Watertight Architectural Geometry (`Sculta-3D`):** All primary temple structures are generated programmatically as strict watertight solids (`WT=ok NM=0 B=0`) in `assets/sculta/` and exported as shared-mesh instanced `.glb` assets:
-  - `jagati_plinth.glb` — Stepped *Adhishthana* stone plinth, carved frieze dentils, front ceremonial staircase with *hastihasta* cheek walls & lotus urns, side/rear *pradakshina* stairs, and inlaid marble lotus floor ring.
-  - `carved_column.glb` — Solanki/Nagara carved pillars with molded square *pitha*, chamfered octagonal shaft, turned lotus collar, gilded ring, flared *ghatapallava* capital, and 4-way S-curve corbel brackets.
-  - `jaali_screen.glb` — Perforated 3-row diamond sandstone *jaali* balustrade panels that cast real patterned sunlight across the marble veranda.
-  - `torana_arch.glb` — Smooth 5-lobed cusped *Kirtitorana* marble archways with hanging gilded lotus drops.
-  - `mandir_superstructure.glb` — Three curvilinear *pancha-ratha* Nagara *shikhars* clustered with ascending *urushringas*, notched *amalakas*, golden *kalashas*, *dhwaja* flagpoles, hollow coffered grand *Rangamandap* dome (*ghummat*) with chandelier, 3 stepped *samaran* pyramidal roofs, 4 rooftop *chhatri* pavilions, deep *chhajja* eaves, and *kangura* merlons.
-  - `garbhagruha_sinhasan.glb` — Triple arched inner sanctum (*Nij Mandir*), rear sculpted *ratha* buttresses & *devakoshtha* niches, marble & gilded *Sinhasan* shrines, hanging brass *ghantas* (bells), and *samai diya* lamp stands.
-  - `campus_gate.glb` — Twin-chhatri ceremonial **Toran Dwar** entrance gateway.
-- **Dual Real-Time Engines:**
-  - **Three.js (Default):** ACES Filmic tone mapping, procedural PBR textures with tangent-space Sobel normal maps (Bansi Paharpur pink sandstone ashlar, veined Makrana marble, Kota courtyard pavers, manicured lawn), PMREM equirectangular HDR sky IBL, selective Unreal Bloom, animated GLSL waving BAPS *dhwaja* flags, lotus reflection pools, and drifting sunlit dust motes.
-  - **Babylon.js 9 (Lazy Switcher):** Toggle on demand from the GPU drawer. Automatically uses native **WebGPU** when supported by the device browser, with seamless fallback to hardware WebGL2.
-- **Universal GPU Acceleration & Adaptive Quality Governor:**
-  - Probes WebGPU adapter (`high-performance`) and WebGL2 unmasked renderer info (Apple Silicon, NVIDIA, AMD, Intel, Adreno, Mali, or software fallback).
-  - Live frame-time governor adapts DPR, shadow map resolution, bloom, and particle counts automatically (`Auto` / `Ultra` / `High` / `Balanced`).
-- **All Architectural Views (`1–8`):**
-  1. `Drone Aerial` — Campus 3/4 overview
-  2. `Front View` — Symmetrical ceremonial approach
-  3. `Andar Se Bahar` — Inside the carved *Rangamandap* looking out past pillars, *toranas*, and *jaali* screens toward the gate
-  4. `Darshan` — Inside facing the illuminated triple *Sinhasan* shrines
-  5. `Back View` — Rear *Garbhagruha* buttresses & ascending spires
-  6. `Side Elevation` — Side colonnade & *samaran* rhythm
-  7. `Toran Dwar` — Entrance gateway framing the mandir
-  8. `Top Plan` — Aerial architectural plan
-- **Lighting Moods (`M` / `G` / `N`):** Morning Shangar · Golden Hour · Sandhya Aarti (architectural uplights & glowing bollards).
-- **Free Exploration:** Orbit/zoom with mouse or touch, or walk freely with **`WASD` / Arrows** and **`Q`/`E`** altitude (`Shift` to move faster).
+- **Blender-Grade Sculta-3D Geometry (`assets/sculta/` → `public/models/*.glb`):**
+  - `mandir_superstructure.glb` — **5 curvilinear *pancha-ratha* Nagara *shikhars*** (3 tall rear sanctum *shikhars* w/ *jharokha* balconies & T-bar flag masts + 2 front corner *shikhars*), **24-ribbed honey-ochre *Ghummat* dome** (hollow coffered interior + chandelier), 5 rounded flanking domes, eaves corbel bracket arrays, and **3 flush rear projecting *Samaran* sanctum bastions** with recessed niches & baked crevice AO.
+  - `akshar_dwar.glb` — Free-standing open triple-arched ***Akshar Dwar* (`अक्षर द्वार`)** with recessed pier niches, scalloped openings, **radially spoked hollow pierced *Makara-Torana* crowns**, and baked AO.
+  - `carved_column.glb` — Fluted 8-groove octagonal shaft, 12-pearl *kirtimukha* lotus collar, gilded ring, 4-way S-curve brackets, and baked AO (`COLOR_0`).
+  - `jagati_plinth.glb`, `torana_arch.glb`, `jaali_screen.glb`, `garbhagruha_sinhasan.glb`, `parikrama_chhatri.glb` — all strict watertight (`WT=ok NM=0 B=0`).
+- **Hero Sculpture & Real-Photo Campus:** Golden **Nilkanth Varni** murti (`6.35m` tall, one-legged *urdhva-bahu* tapasya pose, rudraksha *mala*, *dhoti*, *kamandalu*), 4 bronze saint statues, 2 water channels, ornate topiary parterre gardens, terracotta-pink *parikrama* colonnades w/ *chhatris*, parking court w/ scooters & curved Gujarati **`BAPS · શ્રી સ્વામિનારાયણ મંદિર · પ્રેરક : મહંત સ્વામી મહારાજ · અક્ષરવાડી`** signboard, rear garden walkway w/ twin spherical trees, and two-sided Bhavnagar skyline.
+- **Physics, Atmosphere & Dual Engines:**
+  - **Three.js (Default):** Original sandstone/marble/mosaic/paver rock PBR textures + Sobel normal maps, automatic baked Sculta **`COLOR_0` crevice AO**, GPU `InstancedMesh`, cached shadow maps, **Rayleigh + Mie GLSL sky dome** with volumetric clouds & sunbeams across **5 real moods** (`Sunny`, `Overcast`, `Sunset`, `Twilight` w/ pink-magenta LED cornice, `Aarti Night`), coastal wind physics driving 5 flags, GPU particles, 14 circling birds, optional **Web Audio temple bells**, and optional **Visitors**.
+  - **Babylon.js 9 (Lazy Switcher):** Native `WebGPUEngine` when available, with WebGL2 fallback.
+  - **Walk Physics:** Analytical stair climbing + sliding wall/pedestal collisions (`WASD` + mobile virtual touch joystick).
 
 ## Commands
 
 ```bash
 npm install
-npm run build:models   # Regenerate all 7 Sculta-3D GLBs + 4-view PNG previews
-npm run dev            # Start local Vite dev server
-npm run build          # Production build (dist/)
+npm run dev                  # Local Vite dev server
+npm run build                # Production bundle (dist/)
+npm run build:models         # Regenerate all 8 Sculta-3D GLBs + 4-view PNG previews
+npm run build:blender-pack   # Export all models (.glb + .obj + OPEN_IN_BLENDER.md) to exports/blender/
 ```
-
-## Refining from Real Photos
-
-To align proportions, exact shikhar/dome silhouettes, marble/sandstone hues, interior layout, and surrounding campus buildings 1:1 with real photographs (drone, front, back, and *andar se bahar* views), place or upload reference photos and adjust the parametric scripts in `scripts/generate-sculta.mjs` and campus layout in `src/templeLayout.js`.

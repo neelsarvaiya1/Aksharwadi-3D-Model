@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "build:models": "node scripts/generate-sculta.mjs"
+    "build:models": "node scripts/generate-sculta.mjs",
+    "build:blender-pack": "node scripts/export-blender-pack.mjs"
   },
   "devDependencies": {
     "sculta-3d": "^0.5.1",
