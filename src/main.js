@@ -1,8 +1,7 @@
 /**
- * Aksharwadi BAPS Mandir — Bhavnagar 3D Replica
- * Orchestrates universal GPU detection, Adaptive Quality Governor,
- * Three.js primary PBR engine, lazy Babylon.js 9 WebGPU/WebGL2 engine switcher,
- * camera presets, lighting moods, and keyboard shortcuts.
+ * Aksharwadi BAPS Mandir — Bhavnagar 3D Replica v2
+ * Wires GPU detection, Adaptive Quality Governor, Three.js / Babylon.js engines,
+ * 5 photo-matched sky moods, 9 camera presets, audio bells, visitors toggle, and mobile joystick.
  */
 import './style.css';
 import { detectGpuCapabilities, AdaptiveQualityGovernor } from './gpu/gpuEngine.js';
@@ -23,24 +22,30 @@ const cameraBar = document.getElementById('camera-bar');
 const settingsToggle = document.getElementById('btn-settings-toggle');
 const settingsPanel = document.getElementById('settings-panel');
 const orbitToggle = document.getElementById('btn-orbit-toggle');
+const audioToggle = document.getElementById('btn-audio-toggle');
+const devoteesToggle = document.getElementById('btn-devotees-toggle');
+const joystick = document.getElementById('mobile-joystick');
+const joystickKnob = document.getElementById('joystick-knob');
 
 let gpuInfo = null;
 let governor = null;
 let activeEngine = null;
 let engineKind = 'three';
-let currentMood = 'golden';
+let currentMood = 'sunset';
 let currentPresetId = 'drone';
-let rafId = 0;
+let audioEnabled = false;
+let devoteesVisible = false;
 let lastHudTick = 0;
 
-// Populate camera preset buttons
+const MOOD_IDS = ['sunny', 'overcast', 'sunset', 'twilight', 'night'];
+
 for (const preset of CAMERA_PRESETS) {
   const btn = document.createElement('button');
   btn.id = `btn-view-${preset.id}`;
   btn.type = 'button';
   btn.className = `cam-btn${preset.id === currentPresetId ? ' active' : ''}`;
   btn.textContent = preset.label;
-  btn.title = `${preset.hint}`;
+  btn.title = preset.hint;
   btn.addEventListener('click', () => selectPreset(preset.id));
   cameraBar.appendChild(btn);
 }
@@ -71,7 +76,7 @@ function selectMood(moodId) {
 
 async function mountEngine(kind) {
   overlay.classList.remove('hidden');
-  setProgress(0.1, kind === 'babylon' ? 'Loading Babylon.js 9 WebGPU engine…' : 'Initializing Three.js PBR engine…');
+  setProgress(0.1, kind === 'babylon' ? 'Loading Babylon.js 9 WebGPU engine…' : 'Initializing Three.js v2 engine…');
 
   try {
     let nextEngine;
@@ -95,6 +100,7 @@ async function mountEngine(kind) {
     await activeEngine.load((p, msg) => setProgress(0.15 + p * 0.85, msg));
     activeEngine.setMood(currentMood);
     activeEngine.setCameraPreset(currentPresetId, true);
+    activeEngine.setDevoteesVisible?.(devoteesVisible);
     const hwLabel = gpuInfo.isSoftware
       ? 'Software WebGL2 fallback'
       : gpuInfo.webgpuAvailable
@@ -106,32 +112,29 @@ async function mountEngine(kind) {
     console.error(`Failed to mount ${kind} engine:`, err);
     apiDetail.textContent = `Could not load ${kind} (${err.message})`;
     overlay.classList.add('hidden');
-    if (kind === 'babylon' && !activeEngine) {
-      await mountEngine('three');
-    }
+    if (kind === 'babylon' && !activeEngine) await mountEngine('three');
   }
 }
 
 function updateGpuHud() {
   if (!governor || !gpuInfo) return;
-  const tierLabel = governor.preset.label;
-  gpuSummary.textContent = `${tierLabel} · ${governor.fps} FPS`;
+  gpuSummary.textContent = `${governor.preset.label} · ${governor.fps} FPS`;
   gpuDetail.textContent = `${gpuInfo.shortLabel} · ${gpuInfo.hardwareThreads} threads · Max tex ${gpuInfo.maxTextureSize}`;
 }
 
 function startLoop() {
   const tick = (now) => {
-    rafId = requestAnimationFrame(tick);
+    requestAnimationFrame(tick);
     activeEngine?.update();
     if (now - lastHudTick > 500) {
       updateGpuHud();
       lastHudTick = now;
     }
   };
-  rafId = requestAnimationFrame(tick);
+  requestAnimationFrame(tick);
 }
 
-// Wire controls
+// Controls
 settingsToggle.addEventListener('click', () => {
   const open = settingsPanel.hasAttribute('hidden');
   if (open) settingsPanel.removeAttribute('hidden');
@@ -145,9 +148,22 @@ orbitToggle.addEventListener('click', () => {
   activeEngine?.setAutoOrbit(next);
 });
 
-document.getElementById('btn-mood-morning').addEventListener('click', () => selectMood('morning'));
-document.getElementById('btn-mood-golden').addEventListener('click', () => selectMood('golden'));
-document.getElementById('btn-mood-night').addEventListener('click', () => selectMood('night'));
+audioToggle.addEventListener('click', () => {
+  audioEnabled = !audioEnabled;
+  audioToggle.setAttribute('aria-pressed', String(audioEnabled));
+  audioToggle.textContent = audioEnabled ? 'Bells On' : 'Bells Off';
+  activeEngine?.setAudioMuted?.(!audioEnabled);
+});
+
+devoteesToggle.addEventListener('click', () => {
+  devoteesVisible = !devoteesVisible;
+  devoteesToggle.setAttribute('aria-pressed', String(devoteesVisible));
+  activeEngine?.setDevoteesVisible?.(devoteesVisible);
+});
+
+for (const m of MOOD_IDS) {
+  document.getElementById(`btn-mood-${m}`)?.addEventListener('click', () => selectMood(m));
+}
 
 document.getElementById('btn-engine-three').addEventListener('click', () => {
   if (engineKind !== 'three') mountEngine('three');
@@ -160,9 +176,8 @@ for (const q of ['auto', 'ultra', 'high', 'balanced']) {
   document.getElementById(`btn-q-${q}`).addEventListener('click', () => {
     document.querySelectorAll('#settings-panel [id^="btn-q-"]').forEach((b) => b.classList.remove('active'));
     document.getElementById(`btn-q-${q}`).classList.add('active');
-    if (q === 'auto') {
-      governor.setAuto(true);
-    } else {
+    if (q === 'auto') governor.setAuto(true);
+    else {
       governor.setManualTier(q);
       activeEngine?.applyQuality(governor.preset);
     }
@@ -170,33 +185,60 @@ for (const q of ['auto', 'ultra', 'high', 'balanced']) {
   });
 }
 
-// Keyboard shortcuts: 1-8 views, M/G/N moods, O orbit
+// Mobile virtual walk joystick
+if (joystick && joystickKnob) {
+  let activeId = null;
+  let originX = 0;
+  let originY = 0;
+  const maxR = 28;
+  joystick.addEventListener('pointerdown', (e) => {
+    activeId = e.pointerId;
+    const rect = joystick.getBoundingClientRect();
+    originX = rect.left + rect.width / 2;
+    originY = rect.top + rect.height / 2;
+    joystick.setPointerCapture(activeId);
+  });
+  joystick.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== activeId) return;
+    const dx = e.clientX - originX;
+    const dy = e.clientY - originY;
+    const len = Math.hypot(dx, dy);
+    const scale = len > maxR ? maxR / len : 1;
+    const cx = dx * scale;
+    const cy = dy * scale;
+    joystickKnob.style.transform = `translate(${cx}px, ${cy}px)`;
+    activeEngine?.setTouchMove?.(cx / maxR, cy / maxR);
+  });
+  const resetStick = () => {
+    activeId = null;
+    joystickKnob.style.transform = 'translate(0px, 0px)';
+    activeEngine?.setTouchMove?.(0, 0);
+  };
+  joystick.addEventListener('pointerup', resetStick);
+  joystick.addEventListener('pointercancel', resetStick);
+}
+
+// Keyboard shortcuts: 1-9 camera views, O orbit
 window.addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
   const num = Number(e.key);
-  if (num >= 1 && num <= CAMERA_PRESETS.length) {
-    selectPreset(CAMERA_PRESETS[num - 1].id);
-  } else if (e.code === 'KeyM') selectMood('morning');
-  else if (e.code === 'KeyG') selectMood('golden');
-  else if (e.code === 'KeyN') selectMood('night');
+  if (num >= 1 && num <= CAMERA_PRESETS.length) selectPreset(CAMERA_PRESETS[num - 1].id);
   else if (e.code === 'KeyO') orbitToggle.click();
 });
 
 async function bootstrap() {
   gpuInfo = await detectGpuCapabilities();
   if (gpuInfo.isSoftware) gpuDot.classList.add('software');
-
   governor = new AdaptiveQualityGovernor(gpuInfo.recommendedTier, (newPreset) => {
     activeEngine?.applyQuality(newPreset);
     updateGpuHud();
   });
-
   await mountEngine('three');
   updateGpuHud();
   startLoop();
 }
 
 bootstrap().catch((err) => {
-  console.error('Failed to launch Aksharwadi 3D replica:', err);
+  console.error('Failed to launch Aksharwadi v2 replica:', err);
   loaderStatus.textContent = `Error: ${err.message}`;
 });

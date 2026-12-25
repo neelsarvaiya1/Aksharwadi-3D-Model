@@ -1,34 +1,12 @@
-# BAPS Aksharwadi Mandir Bhavnagar — Refined Perforated Sandstone Jaali Balustrade
-sandstone_pink = (0.80, 0.57, 0.45)
-sandstone_trim = (0.86, 0.68, 0.56)
-marble_cream = (0.93, 0.90, 0.85)
+# BAPS Aksharwadi Bhavnagar v2 — Low Slotted Rear Courtyard Balustrade
+sandstone_ochre = (0.78, 0.56, 0.39)
+sandstone_dark = (0.64, 0.43, 0.30)
 
-_frame = box(3.52, 0.18, 0.92, z0=0.0)
-_cut_win = box(3.16, 0.34, 0.60, at=(0, 0, 0.46))
-
-_jaali_core = box(3.20, 0.11, 0.64, at=(0, 0, 0.46))
-_diamond = box(0.20, 0.30, 0.20) | rot(0, 45, 0)
-_holes_r1 = [(-1.26 + i * 0.42, 0, 0.46) for i in range(7)]
-_holes_r2 = [(-1.05 + i * 0.42, 0, 0.64) for i in range(6)]
-_holes_r3 = [(-1.05 + i * 0.42, 0, 0.28) for i in range(6)]
-
-jaali_lattice = _jaali_core
-  | cut(_diamond, at=_holes_r1)
-  | cut(_diamond, at=_holes_r2)
-  | cut(_diamond, at=_holes_r3)
-  | mat("jaali_stone", color=sandstone_trim, metallic=0.0, roughness=0.68)
-  | smooth(angle=25)
-  | group("jaali")
-
-jaali_frame = _frame
-  | cut(_cut_win)
-  | bevel(top_rim, 0.03, segs=1)
-  | mat("jaali_frame", color=sandstone_pink, metallic=0.0, roughness=0.64)
-  | smooth(angle=30)
-  | group("jaali")
-
-jaali_cap = box(3.64, 0.28, 0.10, z0=0.92)
-  | bevel(top_rim, 0.025, segs=2)
-  | mat("jaali_cap", color=marble_cream, metallic=0.0, roughness=0.35)
-  | smooth(angle=35)
-  | group("jaali")
+_f = box(3.52, 0.20, 0.88, z0=0.0)
+_cut = box(3.14, 0.36, 0.52, at=(0, 0, 0.44))
+_core = box(3.18, 0.12, 0.56, at=(0, 0, 0.44))
+_slot = box(0.18, 0.32, 0.34)
+_slots = [(-1.26 + i * 0.36, 0, 0.44) for i in range(8)]
+jaali_lattice = _core | cut(_slot, at=_slots) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.66) | group("jaali")
+jaali_frame = _f | cut(_cut) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.70) | group("jaali")
+jaali_cap = box(3.64, 0.30, 0.10, z0=0.88) | bevel(top_rim, 0.025, segs=1) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.60) | group("jaali")

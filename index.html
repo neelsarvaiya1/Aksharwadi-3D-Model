@@ -2,21 +2,21 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>Aksharwadi BAPS Mandir — Bhavnagar 3D Replica</title>
     <link
       rel="icon"
       type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231c130b'/%3E%3Cpath d='M32 10 L35 20 L41 34 L46 50 H18 L23 34 L29 20 Z' fill='%23e89a5c'/%3E%3Ccircle cx='32' cy='10' r='3' fill='%23f4c44e'/%3E%3Crect x='14' y='50' width='36' height='5' rx='2' fill='%23f4c44e'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231c130b'/%3E%3Cpath d='M32 10 L35 20 L41 34 L46 50 H18 L23 34 L29 20 Z' fill='%23d4a278'/%3E%3Ccircle cx='32' cy='10' r='3' fill='%23f4c44e'/%3E%3Crect x='14' y='50' width='36' height='5' rx='2' fill='%23f4c44e'/%3E%3C/svg%3E"
     />
     <meta
       name="description"
-      content="Photorealistic interactive 3D architectural replica of BAPS Shri Swaminarayan Mandir (Aksharwadi), Bhavnagar built with Sculta-3D, Three.js, and Babylon.js WebGPU."
+      content="Photorealistic 5-shikhar interactive 3D replica of BAPS Shri Swaminarayan Mandir (Aksharwadi), Bhavnagar with Akshar Dwar, Nilkanth Varni, sky physics, terrain, and Three.js / Babylon.js WebGPU engines."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600&family=Noto+Sans+Devanagari:wght@600;700&family=Noto+Sans+Gujarati:wght@600;700&display=swap"
       rel="stylesheet"
     />
   </head>
@@ -28,7 +28,7 @@
       <div class="loader-card">
         <div class="loader-crest" aria-hidden="true"></div>
         <h2 class="loader-title">Aksharwadi Mandir</h2>
-        <p class="loader-sub">Assembling Sculta-3D architecture &amp; PBR materials</p>
+        <p class="loader-sub">Building 5-shikhar mandir, Akshar Dwar &amp; Nilkanth Varni…</p>
         <div class="loader-track">
           <div id="loader-bar" class="loader-bar"></div>
         </div>
@@ -36,7 +36,7 @@
       </div>
     </div>
 
-    <!-- Top-left minimal nameplate + GPU chip -->
+    <!-- Top-left minimal nameplate + GPU & live world toggles -->
     <header class="hud-top-left">
       <div class="brand-card">
         <h1>Aksharwadi Mandir</h1>
@@ -47,8 +47,14 @@
           <span id="gpu-dot" class="status-dot"></span>
           <span id="gpu-summary">GPU · 60 FPS</span>
         </button>
-        <button id="btn-orbit-toggle" class="chip-btn" type="button" aria-pressed="false" title="Toggle slow aerial orbit (O)">
+        <button id="btn-orbit-toggle" class="chip-btn" type="button" aria-pressed="false" title="Toggle slow orbit (O)">
           Orbit
+        </button>
+        <button id="btn-audio-toggle" class="chip-btn" type="button" aria-pressed="false" title="Toggle ambient temple bells & breeze">
+          Bells Off
+        </button>
+        <button id="btn-devotees-toggle" class="chip-btn" type="button" aria-pressed="false" title="Toggle ambient visitors">
+          Visitors
         </button>
       </div>
 
@@ -75,25 +81,32 @@
         </div>
 
         <div class="panel-group panel-hints">
-          <span class="panel-label">Controls</span>
-          <p>Drag to orbit · Scroll to zoom · <strong>WASD</strong> walk · <strong>Q/E</strong> altitude · Keys <strong>1–8</strong> switch views</p>
+          <span class="panel-label">Physics &amp; Controls</span>
+          <p>Drag to orbit · Scroll to zoom · <strong>WASD</strong> walk up stairs · <strong>Q/E</strong> fly · Keys <strong>1–9</strong> switch views</p>
         </div>
       </section>
     </header>
 
-    <!-- Top-right lighting mood switch -->
-    <nav class="hud-top-right" aria-label="Lighting time of day">
+    <!-- Top-right 5 photo-matched sky & lighting moods -->
+    <nav class="hud-top-right" aria-label="Sky and lighting mood">
       <div class="mood-bar">
-        <button id="btn-mood-morning" class="mood-btn" type="button">Morning</button>
-        <button id="btn-mood-golden" class="mood-btn active" type="button">Golden Hour</button>
-        <button id="btn-mood-night" class="mood-btn" type="button">Sandhya Aarti</button>
+        <button id="btn-mood-sunny" class="mood-btn" type="button">Sunny</button>
+        <button id="btn-mood-overcast" class="mood-btn" type="button">Overcast</button>
+        <button id="btn-mood-sunset" class="mood-btn active" type="button">Sunset</button>
+        <button id="btn-mood-twilight" class="mood-btn" type="button">Twilight</button>
+        <button id="btn-mood-night" class="mood-btn" type="button">Aarti Night</button>
       </div>
     </nav>
 
+    <!-- Mobile virtual walk joystick (auto-shown on touch viewports) -->
+    <div id="mobile-joystick" class="mobile-joystick" aria-label="Touch walk pad">
+      <div id="joystick-knob" class="joystick-knob"></div>
+    </div>
+
     <!-- Subtle active view caption -->
     <div id="view-toast" class="view-toast" aria-live="polite">
-      <span id="view-toast-title">Drone Aerial</span>
-      <span id="view-toast-hint">Campus 3/4 overview</span>
+      <span id="view-toast-title">Drone Overview</span>
+      <span id="view-toast-hint">Full Aksharwadi campus (Photos 1–2)</span>
     </div>
 
     <!-- Bottom camera view bar -->

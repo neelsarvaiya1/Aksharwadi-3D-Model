@@ -1,51 +1,40 @@
-# BAPS Aksharwadi Mandir Bhavnagar — Jagati Plinth & Ceremonial Stairs
-sandstone_pink = (0.79, 0.56, 0.45)
-sandstone_dark = (0.65, 0.43, 0.33)
-sandstone_trim = (0.86, 0.68, 0.56)
-marble_cream = (0.94, 0.91, 0.86)
-marble_border = (0.81, 0.70, 0.57)
-kota_stone = (0.64, 0.65, 0.62)
+# BAPS Aksharwadi Bhavnagar v2 — Wide Open Marble Terrace (base Z=0.64 -> walking Z=2.08)
+sandstone_ochre = (0.78, 0.56, 0.39)
+sandstone_dark = (0.64, 0.43, 0.30)
+marble_cream = (0.94, 0.92, 0.87)
+dark_runner = (0.28, 0.25, 0.24)
+lawn_green = (0.26, 0.48, 0.22)
+steel = (0.82, 0.84, 0.86)
 
-def slab(wx, wy, z0, z1, ch=0.18) = extrude2d([(-wx/2+ch,-wy/2),(wx/2-ch,-wy/2),(wx/2,-wy/2+ch),(wx/2,wy/2-ch),(wx/2-ch,wy/2),(-wx/2+ch,wy/2),(-wx/2,wy/2-ch),(-wx/2,-wy/2+ch)], z0, z1)
+# Wide lower plinth core (sits on walkway Z=0.64, top Z=2.08, X: -18.5..+18.5, Y: -19.0..+21.0)
+plinth_base = box(37.6, 40.6, 0.44, z0=0.64) | move(0, 1.0, 0) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.74) | group("plinth")
+plinth_body = box(36.8, 39.8, 0.96, z0=1.08) | move(0, 1.0, 0) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.64) | group("plinth")
+marble_terrace = box(36.6, 39.6, 0.10, z0=2.00) | move(0, 1.0, 0) | mat("marble_cream", color=marble_cream, metallic=0.0, roughness=0.18) | group("plinth")
 
-apron = slab(35.0, 46.0, 0.0, 0.14, 0.8) | move(0, 2.0, 0) | mat("kota_apron", color=kota_stone, metallic=0.0, roughness=0.72) | smooth(angle=30) | group("plinth")
-p_base = slab(29.8, 39.8, 0.14, 0.52, 0.35) | move(0, 2.0, 0) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.76) | smooth(angle=30) | group("plinth")
-p_belly = slab(29.1, 39.1, 0.52, 0.98, 0.42) | move(0, 2.0, 0) | bevel(top_rim, 0.14, segs=2) | mat("sandstone_pink", color=sandstone_pink, metallic=0.0, roughness=0.68) | smooth(angle=40) | group("plinth")
-p_frieze = slab(27.8, 37.8, 0.98, 1.48, 0.25) | move(0, 2.0, 0) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.80) | smooth(angle=30) | group("plinth")
+# Dark polished stone center runner path straight into the central entrance!
+center_runner = box(2.2, 8.6, 0.025, z0=2.09) | move(0, -14.8, 0) | mat("dark_runner", color=dark_runner, metallic=0.05, roughness=0.22) | group("plinth")
 
-_dentil_proto = box(0.32, 0.42, 0.44, z0=1.01) | bevel(vertical, 0.04, segs=1) | mat("sandstone_trim", color=sandstone_trim, metallic=0.0, roughness=0.66)
-inst(_dentil_proto, at=[(x, -17.02, 0) for x in [(-12.5 + i * 2.5) for i in range(11)]], group="plinth/dentils", name="dentil_front")
-inst(_dentil_proto, at=[(x, 21.02, 0) for x in [(-12.5 + i * 2.5) for i in range(11)]], group="plinth/dentils", name="dentil_back")
-_dentil_side = box(0.42, 0.32, 0.44, z0=1.01) | bevel(vertical, 0.04, segs=1) | mat("sandstone_trim", color=sandstone_trim, metallic=0.0, roughness=0.66)
-inst(_dentil_side, at=[(-14.02, y, 0) for y in [(-14.5 + i * 2.75) for i in range(13)]], group="plinth/dentils", name="dentil_left")
-inst(_dentil_side, at=[(14.02, y, 0) for y in [(-14.5 + i * 2.75) for i in range(13)]], group="plinth/dentils", name="dentil_right")
+# Low white marble perimeter terrace curb walls (open front view matching Photos 1 & 2!)
+curb_fl = box(12.2, 0.45, 0.44, z0=2.08) | move(-12.2, -18.6, 0) | mat("marble_cream", color=marble_cream, metallic=0.0, roughness=0.25) | group("plinth")
+curb_fr = box(12.2, 0.45, 0.44, z0=2.08) | move(12.2, -18.6, 0) | mat("marble_cream", color=marble_cream, metallic=0.0, roughness=0.25) | group("plinth")
+curb_l = box(0.45, 39.2, 0.44, z0=2.08) | move(-18.1, 1.0, 0) | mat("marble_cream", color=marble_cream, metallic=0.0, roughness=0.25) | group("plinth")
+curb_r = box(0.45, 39.2, 0.44, z0=2.08) | move(18.1, 1.0, 0) | mat("marble_cream", color=marble_cream, metallic=0.0, roughness=0.25) | group("plinth")
 
-p_cornice = slab(29.2, 39.2, 1.48, 1.88, 0.35) | move(0, 2.0, 0) | bevel(bottom_rim, 0.12, segs=2) | mat("sandstone_trim", color=sandstone_trim, metallic=0.0, roughness=0.64) | smooth(angle=35) | group("plinth")
-p_deck = slab(28.4, 38.4, 1.88, 2.40, 0.28) | move(0, 2.0, 0) | mat("sandstone_pink", color=sandstone_pink, metallic=0.0, roughness=0.68) | smooth(angle=30) | group("plinth")
-p_marble_floor = slab(26.6, 36.6, 2.38, 2.44, 0.20) | move(0, 2.0, 0) | mat("marble_cream", color=marble_cream, metallic=0.0, roughness=0.14) | smooth(angle=25) | group("plinth")
-p_border_l = box(0.45, 25.0, 0.018, at=(-10.2, 1.2, 2.445)) | mat("marble_inlay", color=marble_border, metallic=0.0, roughness=0.18) | group("plinth")
-p_border_r = box(0.45, 25.0, 0.018, at=(10.2, 1.2, 2.445)) | mat("marble_inlay", color=marble_border, metallic=0.0, roughness=0.18) | group("plinth")
-p_lotus_ring = pipe(3.4, 2.95, 0.02, segs=48, at=(0, -3.2, 2.44)) | mat("marble_inlay", color=marble_border, metallic=0.0, roughness=0.16) | smooth(angle=45) | group("plinth")
-p_lotus_core = cyl(1.2, 0.022, segs=24, at=(0, -3.2, 2.44)) | mat("sandstone_trim", color=sandstone_trim, metallic=0.0, roughness=0.22) | smooth(angle=45) | group("plinth")
+# Raised green grass corner strips flanking the terrace apron (Photos 1 & 2!)
+lawn_fl = box(5.2, 2.2, 0.24, z0=0.64) | move(-13.8, -20.5, 0) | mat("lawn_strip", color=lawn_green, metallic=0.0, roughness=0.90) | group("plinth")
+lawn_fr = box(5.2, 2.2, 0.24, z0=0.64) | move(13.8, -20.5, 0) | mat("lawn_strip", color=lawn_green, metallic=0.0, roughness=0.90) | group("plinth")
 
-n_steps = 12
-sr = 2.40 / n_steps
-sd = 0.40
-_fs = [box(8.4, sd * (n_steps - i) + 0.6, sr, at=(0, -17.0 - (sd * (n_steps - i)) / 2, sr * i + sr / 2)) for i in range(n_steps)]
-front_stairs = union(_fs) | mat("marble_steps", color=marble_cream, metallic=0.0, roughness=0.26) | smooth(angle=25) | group("plinth/stairs")
+# Broad front ceremonial steps (8 steps: Z=0.64 -> 2.08 across Y=-22.2 -> -19.0, width 10.8m)
+_fs = [box(10.8, 0.42 * (8 - i) + 0.5, 0.18, at=(0, -18.8 - (0.42 * (8 - i)) / 2, 0.64 + 0.18 * i + 0.09)) for i in range(8)]
+front_stairs = union(_fs) | mat("marble_steps", color=marble_cream, metallic=0.0, roughness=0.24) | group("plinth/stairs")
 
-_cheek_proto = extrude2d([(0, 0), (5.3, 0), (5.3, 0.72), (4.6, 0.92), (3.9, 1.32), (3, 1.85), (1.8, 2.52), (0.6, 2.98), (0, 3.05)], -0.45, 0.45, plane="yz") | rot(0, 0, 180) | bevel(sharp, 0.04, segs=1) | mat("sandstone_pink", color=sandstone_pink, metallic=0.0, roughness=0.66) | smooth(angle=35)
-inst(_cheek_proto, at=[(-4.65, -16.9, 0.0), (4.65, -16.9, 0.0)], group="plinth/stairs", name="front_cheeks")
+# 3 Brushed Stainless-Steel Handrails on front steps (EXACT Photo 1!)
+_rail_bar = cyl(0.036, 3.85, segs=10, axis=y) | rot(-22, 0, 0) | move(0, -20.4, 2.15)
+_rp1 = cyl(0.036, 0.90, segs=10, z0=0.64) | move(0, -22.1, 0)
+_rp2 = cyl(0.036, 0.90, segs=10, z0=2.08) | move(0, -18.7, 0)
+_rail_proto = union([_rail_bar, _rp1, _rp2]) | mat("steel_rail", color=steel, metallic=0.92, roughness=0.20) | smooth(angle=50)
+inst(_rail_proto, at=[(-5.1, 0, 0), (0, 0, 0), (5.1, 0, 0)], group="plinth/stairs", name="front_handrails")
 
-_urn_proto = revolve([(0, 0), (0.38, 0), (0.38, 0.14), (0.24, 0.28), (0.34, 0.5), (0.28, 0.72), (0.14, 0.86), (0.18, 0.96), (0.06, 1.15), (0, 1.24)], segs=24) | mat("sandstone_trim", color=sandstone_trim, metallic=0.0, roughness=0.58) | smooth(angle=55)
-inst(_urn_proto, at=[(-4.65, -21.75, 0.72), (4.65, -21.75, 0.72), (-4.65, -17.35, 3.02), (4.65, -17.35, 3.02)], group="plinth/stairs", name="stair_urns")
-
-_ssl = [box(sd * (n_steps - i) + 0.5, 4.2, sr, at=(-14.1 - (sd * (n_steps - i)) / 2, -3.2, sr * i + sr / 2)) for i in range(n_steps)]
-side_stairs_l = union(_ssl) | mat("marble_steps", color=marble_cream, metallic=0.0, roughness=0.28) | group("plinth/stairs")
-_ssr = [box(sd * (n_steps - i) + 0.5, 4.2, sr, at=(14.1 + (sd * (n_steps - i)) / 2, -3.2, sr * i + sr / 2)) for i in range(n_steps)]
-side_stairs_r = union(_ssr) | mat("marble_steps", color=marble_cream, metallic=0.0, roughness=0.28) | group("plinth/stairs")
-_rst = [box(4.8, sd * (n_steps - i) + 0.5, sr, at=(0, 21.1 + (sd * (n_steps - i)) / 2, sr * i + sr / 2)) for i in range(n_steps)]
-rear_stairs = union(_rst) | mat("marble_steps", color=marble_cream, metallic=0.0, roughness=0.28) | group("plinth/stairs")
-
-_ped_proto = box(1.1, 1.1, 0.95, z0=2.40) | bevel(top_rim, 0.08, segs=1) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.70)
-inst(_ped_proto, at=[(-13.4, -16.4, 0), (13.4, -16.4, 0), (-13.4, 20.4, 0), (13.4, 20.4, 0)], group="plinth", name="corner_ped")
+# Rear Pradakshina staircase (Y = +20.8 -> +24.0)
+_rs = [box(5.6, 0.40 * (8 - i) + 0.4, 0.18, at=(0, 20.8 + (0.40 * (8 - i)) / 2, 0.64 + 0.18 * i + 0.09)) for i in range(8)]
+rear_stairs = union(_rs) | mat("marble_steps", color=marble_cream, metallic=0.0, roughness=0.26) | group("plinth/stairs")

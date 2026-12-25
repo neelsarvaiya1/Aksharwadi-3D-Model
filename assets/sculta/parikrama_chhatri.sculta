@@ -1,0 +1,9 @@
+# BAPS Aksharwadi Bhavnagar v2 — Terracotta-Pink Perimeter Chhatri Kiosk
+terra_pink = (0.71, 0.44, 0.38)
+terra_dark = (0.58, 0.34, 0.29)
+
+c_base = box(2.8, 2.8, 0.24, z0=0.0) | mat("terra_dark", color=terra_dark, metallic=0.0, roughness=0.72) | group("chhatri")
+_cp = cyl(0.14, 1.85, segs=8, z0=0.24) | mat("terra_pink", color=terra_pink, metallic=0.0, roughness=0.66) | smooth(angle=35)
+inst(_cp, at=[(-1.05,-1.05,0),(1.05,-1.05,0),(-1.05,1.05,0),(1.05,1.05,0)], group="chhatri", name="pillars")
+c_eave = box(3.35, 3.35, 0.22, z0=2.09) | bevel(bottom_rim, 0.08, segs=1) | mat("terra_dark", color=terra_dark, metallic=0.0, roughness=0.70) | group("chhatri")
+c_dome = revolve([(0,2.31),(1.28,2.31),(1.32,2.62),(1.14,3.15),(0.72,3.62),(0.24,3.92),(0,4.08)], segs=22) | mat("terra_pink", color=terra_pink, metallic=0.0, roughness=0.62) | smooth(angle=55) | group("chhatri")
