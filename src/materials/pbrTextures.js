@@ -529,7 +529,7 @@ function makeDiamondMosaicSet(size = 1024, anisotropy = 8) {
       height[y * size + x] = h;
     }
   }
-  cCtx.putImageData(cImg, 0, 0);
+  ctx.putImageData(cImg, 0, 0);
   rCtx.putImageData(rImg, 0, 0);
 
   return {
@@ -630,7 +630,7 @@ function makeInterlockPaverSet(size = 1024, anisotropy = 8) {
       height[y * size + x] = Math.max(0, Math.min(1, h));
     }
   }
-  cCtx.putImageData(cImg, 0, 0);
+  ctx.putImageData(cImg, 0, 0);
   rCtx.putImageData(rImg, 0, 0);
 
   return {

@@ -708,8 +708,9 @@ export class WalkPhysicsController {
     }
     this._right.crossVectors(this._forward, this._up).normalize();
 
-    // Gather input axes
-    const isPressed = (a, b, c) => Boolean(keys[a] || (b && keys[b]) || (c && keys[c]));
+    // Gather input axes (supports both Set and plain key-state object)
+    const hasKey = (k) => Boolean(k && (keys instanceof Set ? keys.has(k) : keys[k]));
+    const isPressed = (a, b, c) => hasKey(a) || hasKey(b) || hasKey(c);
     let moveFwd = 0.0;
     let moveRight = 0.0;
 
@@ -725,7 +726,7 @@ export class WalkPhysicsController {
 
     const inputMag = Math.hypot(moveRight, moveFwd);
     const hasInput = inputMag > 0.01;
-    const isSprinting = Boolean(keys.ShiftLeft || keys.ShiftRight || keys.shift);
+    const isSprinting = hasKey('ShiftLeft') || hasKey('ShiftRight') || hasKey('shift');
     const speedLimit = this.walkSpeed * (isSprinting ? this.sprintMultiplier : 1.0);
 
     if (hasInput) {

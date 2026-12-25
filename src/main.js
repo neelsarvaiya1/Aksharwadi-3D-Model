@@ -79,6 +79,12 @@ async function mountEngine(kind) {
   setProgress(0.1, kind === 'babylon' ? 'Loading Babylon.js 9 WebGPU engine…' : 'Initializing Three.js v2 engine…');
 
   try {
+    if (activeEngine) {
+      activeEngine.dispose();
+      activeEngine = null;
+    }
+    viewport.innerHTML = '';
+
     let nextEngine;
     if (kind === 'babylon') {
       const { BabylonTempleEngine } = await import('./engines/babylonEngine.js');
@@ -87,10 +93,6 @@ async function mountEngine(kind) {
       nextEngine = new ThreeTempleEngine(viewport, gpuInfo, governor);
     }
 
-    if (activeEngine) {
-      activeEngine.dispose();
-      activeEngine = null;
-    }
     activeEngine = nextEngine;
     engineKind = kind;
 
@@ -98,7 +100,7 @@ async function mountEngine(kind) {
     document.getElementById('btn-engine-babylon').classList.toggle('active', kind === 'babylon');
 
     await activeEngine.load((p, msg) => setProgress(0.15 + p * 0.85, msg));
-    activeEngine.setMood(currentMood);
+    if (activeEngine.mood !== currentMood) activeEngine.setMood(currentMood);
     activeEngine.setCameraPreset(currentPresetId, true);
     activeEngine.setDevoteesVisible?.(devoteesVisible);
     const hwLabel = gpuInfo.isSoftware
@@ -111,8 +113,16 @@ async function mountEngine(kind) {
   } catch (err) {
     console.error(`Failed to mount ${kind} engine:`, err);
     apiDetail.textContent = `Could not load ${kind} (${err.message})`;
-    overlay.classList.add('hidden');
-    if (kind === 'babylon' && !activeEngine) await mountEngine('three');
+    if (kind === 'babylon' && !activeEngine) {
+      await mountEngine('three');
+      return;
+    }
+    if (activeEngine) {
+      overlay.classList.add('hidden');
+    } else {
+      viewport.innerHTML = '';
+      setProgress(1, `Error loading 3D scene: ${err.message}`);
+    }
   }
 }
 
@@ -207,7 +217,7 @@ if (joystick && joystickKnob) {
     const cx = dx * scale;
     const cy = dy * scale;
     joystickKnob.style.transform = `translate(${cx}px, ${cy}px)`;
-    activeEngine?.setTouchMove?.(cx / maxR, cy / maxR);
+    activeEngine?.setTouchMove?.(cx / maxR, -cy / maxR);
   });
   const resetStick = () => {
     activeId = null;

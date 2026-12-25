@@ -947,17 +947,25 @@ export class ThreeTempleEngine {
     this.mood = moodId;
 
     this.skyDome?.setMood(moodId, true);
-    this.sunbeams?.setMood(moodId);
-    this.particles?.setMood?.(moodId);
+    this.sunbeams?.setMood(moodId, true);
+    this.particles?.setMood?.(moodId, true);
+    this.birds?.setMood?.(moodId, true);
 
     // Update HDR IBL reflection map matching real sky mood
     const skyTex = createSkyEquirectangular(moodId);
     const newEnv = this.pmrem.fromEquirectangular(skyTex);
+    skyTex.dispose();
     this.scene.environment = newEnv.texture;
     if (this.envTarget) this.envTarget.dispose();
     this.envTarget = newEnv;
 
-    this.sunLight.position.set(...cfg.sunPos);
+    const dir = Array.isArray(cfg.sunDir) ? cfg.sunDir : [0.32, 0.15, 0.93];
+    if (dir[1] < 0.08) {
+      // Soft moonlight key angle above the horizon for twilight & Sandhya Aarti night
+      this.sunLight.position.set(0.42 * 90, 0.54 * 90, -0.73 * 90);
+    } else {
+      this.sunLight.position.set(dir[0] * 95, Math.max(16, dir[1] * 95), dir[2] * 95);
+    }
     this.sunLight.color.setHex(cfg.sunColor);
     this.sunLight.intensity = cfg.sunIntensity;
     this.hemiLight.color.setHex(cfg.hemiSky);
@@ -968,13 +976,17 @@ export class ThreeTempleEngine {
     this.renderer.toneMappingExposure = cfg.exposure;
     this.bloomPass.strength = cfg.bloomStrength;
 
-    const nf = cfg.nightFactor;
+    const nf = typeof cfg.uplightFactor === 'number' ? cfg.uplightFactor : 0.0;
     for (const ul of this.uplights) ul.intensity = nf * 95;
     for (const bm of this.bollardGlows) bm.emissiveIntensity = 0.25 + nf * 3.0;
     this.materials.gold.emissiveIntensity = 0.12 + nf * 0.42;
     this.materials.prabha.emissiveIntensity = 1.2 + nf * 1.4;
     if (this.ledStripMat) {
-      this.ledStripMat.emissiveIntensity = moodId === 'twilight' ? 3.2 : moodId === 'night' ? 1.8 : 0.0;
+      const ledColor = cfg.ledAccentColor ?? 0xff3b9a;
+      const ledInt = typeof cfg.ledAccentIntensity === 'number' ? cfg.ledAccentIntensity : 0.0;
+      this.ledStripMat.color.setHex(ledColor);
+      this.ledStripMat.emissive.setHex(ledColor);
+      this.ledStripMat.emissiveIntensity = moodId === 'twilight' ? Math.max(3.2, ledInt * 3.2) : ledInt * 3.2;
     }
     this.renderer.shadowMap.needsUpdate = true;
   }
@@ -992,6 +1004,7 @@ export class ThreeTempleEngine {
       this.camera.fov = p.fov;
       this.camera.updateProjectionMatrix();
       this.controls.update();
+      this.walkPhysics.reset(toPos);
       this.camAnim = null;
       return;
     }
@@ -1051,9 +1064,9 @@ export class ThreeTempleEngine {
     // Update dynamic physical sky, sunbeams, particles, birds, devotees
     this.skyDome?.update(this.elapsed, wind);
     this.sunbeams?.update?.(this.elapsed);
-    this.particles?.update?.(dt, this.elapsed, wind);
-    this.birds?.update?.(dt, this.elapsed, wind);
-    this.devotees?.update?.(dt, this.elapsed);
+    this.particles?.update?.(this.elapsed, wind);
+    this.birds?.update?.(this.elapsed);
+    this.devotees?.update?.(this.elapsed);
 
     // Waving 5 BAPS Dhwaja flags + swaying palms
     for (const fu of this.flagUniforms) {
@@ -1119,7 +1132,12 @@ export class ThreeTempleEngine {
 
   dispose() {
     this.disposed = true;
-    this.audio.stop();
+    this.audio.dispose?.();
+    this.skyDome?.dispose?.();
+    this.sunbeams?.dispose?.();
+    this.particles?.dispose?.();
+    this.birds?.dispose?.();
+    this.devotees?.dispose?.();
     window.removeEventListener('resize', this._onResize);
     window.removeEventListener('keydown', this._onKeyDown);
     window.removeEventListener('keyup', this._onKeyUp);
