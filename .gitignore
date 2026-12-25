@@ -1,0 +1,5 @@
+node_modules/
+dist/
+sculta_previews/
+.DS_Store
+*.log

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Aksharwadi BAPS Mandir — Bhavnagar 3D Replica</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231c130b'/%3E%3Cpath d='M32 10 L35 20 L41 34 L46 50 H18 L23 34 L29 20 Z' fill='%23e89a5c'/%3E%3Ccircle cx='32' cy='10' r='3' fill='%23f4c44e'/%3E%3Crect x='14' y='50' width='36' height='5' rx='2' fill='%23f4c44e'/%3E%3C/svg%3E"
+    />
+    <meta
+      name="description"
+      content="Photorealistic interactive 3D architectural replica of BAPS Shri Swaminarayan Mandir (Aksharwadi), Bhavnagar built with Sculta-3D, Three.js, and Babylon.js WebGPU."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="viewport" aria-label="Aksharwadi Mandir 3D Interactive Viewport"></div>
+
+    <!-- Loading curtain -->
+    <div id="loading-overlay" role="status" aria-live="polite">
+      <div class="loader-card">
+        <div class="loader-crest" aria-hidden="true"></div>
+        <h2 class="loader-title">Aksharwadi Mandir</h2>
+        <p class="loader-sub">Assembling Sculta-3D architecture &amp; PBR materials</p>
+        <div class="loader-track">
+          <div id="loader-bar" class="loader-bar"></div>
+        </div>
+        <span id="loader-status" class="loader-status">Detecting GPU acceleration…</span>
+      </div>
+    </div>
+
+    <!-- Top-left minimal nameplate + GPU chip -->
+    <header class="hud-top-left">
+      <div class="brand-card">
+        <h1>Aksharwadi Mandir</h1>
+        <p>BAPS Shri Swaminarayan · Bhavnagar</p>
+      </div>
+      <div class="gpu-row">
+        <button id="btn-settings-toggle" class="chip-btn" type="button" aria-expanded="false" aria-controls="settings-panel">
+          <span id="gpu-dot" class="status-dot"></span>
+          <span id="gpu-summary">GPU · 60 FPS</span>
+        </button>
+        <button id="btn-orbit-toggle" class="chip-btn" type="button" aria-pressed="false" title="Toggle slow aerial orbit (O)">
+          Orbit
+        </button>
+      </div>
+
+      <!-- Collapsible engine & graphics drawer -->
+      <section id="settings-panel" class="settings-panel" hidden aria-label="Engine and GPU settings">
+        <div class="panel-group">
+          <span class="panel-label">Render Engine</span>
+          <div class="segmented" role="group" aria-label="Select 3D Engine">
+            <button id="btn-engine-three" class="seg-btn active" type="button">Three.js</button>
+            <button id="btn-engine-babylon" class="seg-btn" type="button">Babylon.js</button>
+          </div>
+          <p id="api-detail" class="panel-meta">Initializing hardware pipeline…</p>
+        </div>
+
+        <div class="panel-group">
+          <span class="panel-label">GPU Quality</span>
+          <div class="segmented wrap" role="group" aria-label="Select GPU Quality">
+            <button id="btn-q-auto" class="seg-btn active" type="button">Auto</button>
+            <button id="btn-q-ultra" class="seg-btn" type="button">Ultra</button>
+            <button id="btn-q-high" class="seg-btn" type="button">High</button>
+            <button id="btn-q-balanced" class="seg-btn" type="button">Balanced</button>
+          </div>
+          <p id="gpu-detail" class="panel-meta">—</p>
+        </div>
+
+        <div class="panel-group panel-hints">
+          <span class="panel-label">Controls</span>
+          <p>Drag to orbit · Scroll to zoom · <strong>WASD</strong> walk · <strong>Q/E</strong> altitude · Keys <strong>1–8</strong> switch views</p>
+        </div>
+      </section>
+    </header>
+
+    <!-- Top-right lighting mood switch -->
+    <nav class="hud-top-right" aria-label="Lighting time of day">
+      <div class="mood-bar">
+        <button id="btn-mood-morning" class="mood-btn" type="button">Morning</button>
+        <button id="btn-mood-golden" class="mood-btn active" type="button">Golden Hour</button>
+        <button id="btn-mood-night" class="mood-btn" type="button">Sandhya Aarti</button>
+      </div>
+    </nav>
+
+    <!-- Subtle active view caption -->
+    <div id="view-toast" class="view-toast" aria-live="polite">
+      <span id="view-toast-title">Drone Aerial</span>
+      <span id="view-toast-hint">Campus 3/4 overview</span>
+    </div>
+
+    <!-- Bottom camera view bar -->
+    <nav class="hud-bottom" aria-label="Camera views">
+      <div id="camera-bar" class="camera-bar"></div>
+    </nav>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

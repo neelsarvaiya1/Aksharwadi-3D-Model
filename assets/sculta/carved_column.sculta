@@ -1,0 +1,67 @@
+# BAPS Shri Swaminarayan Mandir (Aksharwadi), Bhavnagar
+# Signature Gujarati Solanki / Nagara Carved Temple Column + S-Curve Corbel Brackets
+# Total height: 5.0m (Z=0 rests on plinth deck Z=2.44 -> beam soffit at Z=7.44)
+
+marble_carved = (0.93, 0.89, 0.83)
+sandstone_pink = (0.81, 0.58, 0.46)
+sandstone_accent = (0.71, 0.47, 0.36)
+gold_trim = (0.86, 0.69, 0.28)
+
+# 1. Stepped molded square Pitha pedestal (0 .. 0.88m)
+_b1 = box(0.96, 0.96, 0.24, z0=0.0) | bevel(top_rim, 0.04, segs=1)
+_b2 = box(0.84, 0.84, 0.22, z0=0.24) | bevel(sharp, 0.03, segs=1)
+_b3 = box(0.76, 0.76, 0.24, z0=0.46)
+_b4 = box(0.86, 0.86, 0.18, z0=0.70) | bevel(bottom_rim, 0.04, segs=1)
+base_pedestal = union([_b1, _b2, _b3, _b4])
+  | mat("column_base", color=sandstone_pink, metallic=0.0, roughness=0.62)
+  | smooth(angle=32)
+  | vcolor(ao=0.28, low=(0.82, 0.75, 0.70), high=(1.0, 0.98, 0.95), axis=z, multiply=true)
+  | group("column")
+
+# 2. Chamfered octagonal lower shaft (0.88 .. 2.35m)
+shaft_oct = cyl(0.35, 1.47, segs=8, z0=0.88)
+  | rot(0, 0, 22.5)
+  | bevel(sharp, 0.025, segs=1)
+  | mat("column_shaft", color=sandstone_pink, metallic=0.0, roughness=0.56)
+  | smooth(angle=28)
+  | group("column")
+
+# 3. Sculpted Kirtimukha / lotus mid-band collar + turned upper cylindrical shaft (2.35 .. 4.18m)
+shaft_turned = revolve([
+  (0.30, 2.35), (0.39, 2.42), (0.39, 2.54), (0.32, 2.62),
+  (0.35, 2.72), (0.31, 2.82), (0.29, 3.05), (0.28, 3.55),
+  (0.34, 3.68), (0.36, 3.76), (0.30, 3.84), (0.32, 3.92),
+  (0.41, 4.02), (0.43, 4.12), (0.36, 4.22)
+], segs=28)
+  | mat("column_carved", color=marble_carved, metallic=0.0, roughness=0.38)
+  | smooth(angle=55)
+  | group("column")
+
+# Decorative subtle gilded lotus accent ring at neck
+neck_ring = torus(0.33, 0.026, segs=28, rings=12)
+  | move(0, 0, 3.72)
+  | mat("gold_accent", color=gold_trim, metallic=0.88, roughness=0.26)
+  | smooth(angle=60)
+  | group("column")
+
+# 4. Flared Ghatapallava (pot & foliage) capital + heavy square abacus (4.22 .. 5.00m)
+_ab1 = box(0.84, 0.84, 0.22, z0=4.22) | bevel(bottom_rim, 0.06, segs=2)
+_ab2 = box(0.98, 0.98, 0.24, z0=4.44) | bevel(sharp, 0.03, segs=1)
+_ab3 = box(1.12, 1.12, 0.32, z0=4.68) | bevel(bottom_rim, 0.05, segs=1)
+capital = union([_ab1, _ab2, _ab3])
+  | mat("column_capital", color=sandstone_accent, metallic=0.0, roughness=0.58)
+  | smooth(angle=32)
+  | group("column")
+
+# 5. Four-way S-curve sculpted bracket corbels (Madanika / Vidyadhara struts)
+_bracket_prof = [
+  (0.28, 3.78), (0.46, 3.86), (0.58, 4.02), (0.68, 4.26),
+  (0.84, 4.46), (0.98, 4.58), (0.98, 4.72), (0.36, 4.72),
+  (0.36, 4.48), (0.52, 4.30), (0.42, 4.08), (0.28, 3.96)
+]
+_brk_single = extrude2d(_bracket_prof, -0.09, 0.09, plane="xz")
+  | bevel(sharp, 0.015, segs=1)
+  | mat("column_bracket", color=marble_carved, metallic=0.0, roughness=0.42)
+  | smooth(angle=35)
+
+brackets = _brk_single | pattern_radial(4, r=0.0, axis=z) | group("column")

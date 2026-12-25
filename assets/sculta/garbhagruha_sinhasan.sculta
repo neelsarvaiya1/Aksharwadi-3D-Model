@@ -1,0 +1,126 @@
+# BAPS Aksharwadi Mandir Bhavnagar — Garbhagruha Sanctum, Rear Buttresses & Triple Sinhasan
+sandstone_pink = (0.80, 0.57, 0.45)
+sandstone_dark = (0.67, 0.44, 0.34)
+sandstone_warm = (0.86, 0.67, 0.53)
+marble_white = (0.95, 0.93, 0.89)
+marble_ivory = (0.92, 0.86, 0.78)
+gold_shrine = (0.93, 0.75, 0.27)
+bronze_bell = (0.76, 0.56, 0.24)
+saffron_glow = (0.98, 0.64, 0.22)
+
+_outer = box(22.8, 9.2, 5.0, z0=2.44) | move(0, 14.6, 0)
+_niche_c = box(5.4, 5.6, 4.15, z0=2.44) | move(0, 12.6, 0)
+_niche_l = box(4.2, 5.2, 3.80, z0=2.44) | move(-7.6, 12.6, 0)
+_niche_r = box(4.2, 5.2, 3.80, z0=2.44) | move(7.6, 12.6, 0)
+garbha_walls = _outer | cut(_niche_c) | cut(_niche_l) | cut(_niche_r) | mat("sanctum_sandstone", color=sandstone_pink, metallic=0.0, roughness=0.64) | smooth(angle=30) | group("garbhagruha")
+
+back_c = box(5.36, 0.16, 4.12, z0=2.44) | move(0, 15.32, 0) | mat("sanctum_marble", color=marble_white, metallic=0.0, roughness=0.22) | group("garbhagruha")
+back_l = box(4.16, 0.16, 3.76, z0=2.44) | move(-7.6, 15.12, 0) | mat("sanctum_marble", color=marble_white, metallic=0.0, roughness=0.22) | group("garbhagruha")
+back_r = box(4.16, 0.16, 3.76, z0=2.44) | move(7.6, 15.12, 0) | mat("sanctum_marble", color=marble_white, metallic=0.0, roughness=0.22) | group("garbhagruha")
+
+_rb_center_p = box(4.6, 1.35, 5.0, z0=2.44) | move(0, 19.875, 0) | bevel(vertical, 0.08, segs=1)
+_rb_center_h = box(5.15, 1.8, 0.36, z0=6.35) | move(0, 19.975, 0)
+_rb_center_t = box(2.668, 0.18, 2.25, z0=3.45) | move(0, 20.57, 0)
+rb_center = union([_rb_center_p, _rb_center_h, _rb_center_t]) | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.60) | smooth(angle=30) | group("garbhagruha/rear")
+_rb_left_p = box(3.4, 0.95, 5.0, z0=2.44) | move(-7.6, 19.675, 0) | bevel(vertical, 0.08, segs=1)
+_rb_left_h = box(3.95, 1.4, 0.36, z0=6.35) | move(-7.6, 19.775, 0)
+_rb_left_t = box(1.972, 0.18, 2.25, z0=3.45) | move(-7.6, 20.17, 0)
+rb_left = union([_rb_left_p, _rb_left_h, _rb_left_t]) | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.60) | smooth(angle=30) | group("garbhagruha/rear")
+_rb_right_p = box(3.4, 0.95, 5.0, z0=2.44) | move(7.6, 19.675, 0) | bevel(vertical, 0.08, segs=1)
+_rb_right_h = box(3.95, 1.4, 0.36, z0=6.35) | move(7.6, 19.775, 0)
+_rb_right_t = box(1.972, 0.18, 2.25, z0=3.45) | move(7.6, 20.17, 0)
+rb_right = union([_rb_right_p, _rb_right_h, _rb_right_t]) | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.60) | smooth(angle=30) | group("garbhagruha/rear")
+
+_sp = box(0.75, 1.15, 5.0, z0=2.44) | bevel(vertical, 0.05, segs=1) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.68)
+inst(_sp, at=[(-11.6, 12.2, 0), (-11.6, 16.5, 0), (11.6, 12.2, 0), (11.6, 16.5, 0)], group="garbhagruha/rear", name="side_buttress")
+
+# --- SINHASAN: s_center ---
+_s_center_d1 = box(4.4, 2.3, 0.42, z0=2.44) | move(0, 13.7, 0)
+_s_center_d2 = box(3.872, 1.85, 0.46, z0=2.86) | move(0, 13.86, 0)
+_s_center_d3 = box(3.344, 1.45, 0.24, z0=3.32) | move(0, 13.96, 0)
+s_center_dais = union([_s_center_d1, _s_center_d2, _s_center_d3]) | mat("sinhasan_marble", color=marble_white, metallic=0.0, roughness=0.20) | smooth(angle=30) | group("garbhagruha/shrines")
+
+_s_center_pl = cyl(0.11, 2.65, segs=14, z0=3.56) | move(-1.32, 13.85, 0)
+_s_center_pr = cyl(0.11, 2.65, segs=14, z0=3.56) | move(1.32, 13.85, 0)
+_s_center_ar = arc_tube(center=(0, 13.85, 5.45), rx=1.32, rz=0.72, start=0, end=180, r=0.09)
+_s_center_rf = box(3.344, 0.95, 0.26, z0=6.18) | move(0, 13.92, 0) | bevel(top_rim, 0.06, segs=1)
+s_center_frame = union([_s_center_pl, _s_center_pr, _s_center_ar, _s_center_rf]) | mat("sinhasan_gold", color=gold_shrine, metallic=0.92, roughness=0.20) | smooth(angle=45) | group("garbhagruha/shrines")
+
+_s_center_m1l = revolve([(0, 0), (0.294, 0), (0.336, 0.126), (0.231, 0.231)], segs=20)
+_s_center_m1r = revolve([(0.21, 0.231), (0.1995, 0.6825), (0.168, 0.9975), (0.2205, 1.344), (0.147, 1.512), (0.084, 1.575), (0.126, 1.743), (0.1155, 1.911), (0, 1.995)], segs=20)
+s_center_m1_body = union([_s_center_m1l, _s_center_m1r]) | move(-0.616, 14.05, 3.56) | mat("murti_ivory", color=marble_ivory, metallic=0.05, roughness=0.26) | smooth(angle=55) | group("garbhagruha/shrines")
+s_center_m1_crown = revolve([(0, 1.953), (0.1365, 1.974), (0.105, 2.142), (0.0525, 2.289), (0, 2.373)], segs=18) | move(-0.616, 14.05, 3.56) | mat("sinhasan_gold", color=gold_shrine, metallic=0.94, roughness=0.18) | smooth(angle=55) | group("garbhagruha/shrines")
+
+_s_center_m2l = revolve([(0, 0), (0.2764, 0), (0.3158, 0.1184), (0.2171, 0.2171)], segs=20)
+_s_center_m2r = revolve([(0.1974, 0.2171), (0.1875, 0.6416), (0.1579, 0.9376), (0.2073, 1.2634), (0.1382, 1.4213), (0.079, 1.4805), (0.1184, 1.6384), (0.1086, 1.7963), (0, 1.8753)], segs=20)
+s_center_m2_body = union([_s_center_m2l, _s_center_m2r]) | move(0.616, 14.05, 3.56) | mat("murti_ivory", color=marble_ivory, metallic=0.05, roughness=0.26) | smooth(angle=55) | group("garbhagruha/shrines")
+s_center_m2_crown = revolve([(0, 1.8358), (0.1283, 1.8556), (0.0987, 2.0135), (0.0494, 2.1517), (0, 2.2306)], segs=18) | move(0.616, 14.05, 3.56) | mat("sinhasan_gold", color=gold_shrine, metallic=0.94, roughness=0.18) | smooth(angle=55) | group("garbhagruha/shrines")
+
+s_center_halo = cyl(0.7875, 0.05, segs=24, axis=y) | move(0, 14.38, 4.95) | mat("prabha_gold", color=saffron_glow, metallic=0.88, roughness=0.18) | smooth(angle=50) | group("garbhagruha/shrines")
+
+_s_center_rl = box(4.7, 0.07, 0.07, at=(0, 12.15, 3.22))
+_s_center_rp1 = cyl(0.04, 0.78, segs=10, z0=2.44) | move(-2.112, 12.15, 0)
+_s_center_rp2 = cyl(0.04, 0.78, segs=10, z0=2.44) | move(2.112, 12.15, 0)
+s_center_katheda = union([_s_center_rl, _s_center_rp1, _s_center_rp2]) | mat("brass_rail", color=bronze_bell, metallic=0.90, roughness=0.28) | smooth(angle=45) | group("garbhagruha/shrines")
+# --- SINHASAN: s_left ---
+_s_left_d1 = box(3.4, 2.3, 0.42, z0=2.44) | move(-7.6, 13.6, 0)
+_s_left_d2 = box(2.992, 1.85, 0.46, z0=2.86) | move(-7.6, 13.76, 0)
+_s_left_d3 = box(2.584, 1.45, 0.24, z0=3.32) | move(-7.6, 13.86, 0)
+s_left_dais = union([_s_left_d1, _s_left_d2, _s_left_d3]) | mat("sinhasan_marble", color=marble_white, metallic=0.0, roughness=0.20) | smooth(angle=30) | group("garbhagruha/shrines")
+
+_s_left_pl = cyl(0.11, 2.65, segs=14, z0=3.56) | move(-8.62, 13.75, 0)
+_s_left_pr = cyl(0.11, 2.65, segs=14, z0=3.56) | move(-6.58, 13.75, 0)
+_s_left_ar = arc_tube(center=(-7.6, 13.75, 5.45), rx=1.02, rz=0.72, start=0, end=180, r=0.09)
+_s_left_rf = box(2.584, 0.95, 0.26, z0=6.18) | move(-7.6, 13.82, 0) | bevel(top_rim, 0.06, segs=1)
+s_left_frame = union([_s_left_pl, _s_left_pr, _s_left_ar, _s_left_rf]) | mat("sinhasan_gold", color=gold_shrine, metallic=0.92, roughness=0.20) | smooth(angle=45) | group("garbhagruha/shrines")
+
+_s_left_m1l = revolve([(0, 0), (0.2464, 0), (0.2816, 0.1056), (0.1936, 0.1936)], segs=20)
+_s_left_m1r = revolve([(0.176, 0.1936), (0.1672, 0.572), (0.1408, 0.836), (0.1848, 1.1264), (0.1232, 1.2672), (0.0704, 1.32), (0.1056, 1.4608), (0.0968, 1.6016), (0, 1.672)], segs=20)
+s_left_m1_body = union([_s_left_m1l, _s_left_m1r]) | move(-8.076, 13.95, 3.56) | mat("murti_ivory", color=marble_ivory, metallic=0.05, roughness=0.26) | smooth(angle=55) | group("garbhagruha/shrines")
+s_left_m1_crown = revolve([(0, 1.6368), (0.1144, 1.6544), (0.088, 1.7952), (0.044, 1.9184), (0, 1.9888)], segs=18) | move(-8.076, 13.95, 3.56) | mat("sinhasan_gold", color=gold_shrine, metallic=0.94, roughness=0.18) | smooth(angle=55) | group("garbhagruha/shrines")
+
+_s_left_m2l = revolve([(0, 0), (0.2316, 0), (0.2647, 0.0993), (0.182, 0.182)], segs=20)
+_s_left_m2r = revolve([(0.1654, 0.182), (0.1572, 0.5377), (0.1324, 0.7858), (0.1737, 1.0588), (0.1158, 1.1912), (0.0662, 1.2408), (0.0993, 1.3732), (0.091, 1.5055), (0, 1.5717)], segs=20)
+s_left_m2_body = union([_s_left_m2l, _s_left_m2r]) | move(-7.124, 13.95, 3.56) | mat("murti_ivory", color=marble_ivory, metallic=0.05, roughness=0.26) | smooth(angle=55) | group("garbhagruha/shrines")
+s_left_m2_crown = revolve([(0, 1.5386), (0.1075, 1.5551), (0.0827, 1.6875), (0.0414, 1.8033), (0, 1.8695)], segs=18) | move(-7.124, 13.95, 3.56) | mat("sinhasan_gold", color=gold_shrine, metallic=0.94, roughness=0.18) | smooth(angle=55) | group("garbhagruha/shrines")
+
+s_left_halo = cyl(0.66, 0.05, segs=24, axis=y) | move(-7.6, 14.28, 4.95) | mat("prabha_gold", color=saffron_glow, metallic=0.88, roughness=0.18) | smooth(angle=50) | group("garbhagruha/shrines")
+
+_s_left_rl = box(3.7, 0.07, 0.07, at=(-7.6, 12.05, 3.22))
+_s_left_rp1 = cyl(0.04, 0.78, segs=10, z0=2.44) | move(-9.232, 12.05, 0)
+_s_left_rp2 = cyl(0.04, 0.78, segs=10, z0=2.44) | move(-5.968, 12.05, 0)
+s_left_katheda = union([_s_left_rl, _s_left_rp1, _s_left_rp2]) | mat("brass_rail", color=bronze_bell, metallic=0.90, roughness=0.28) | smooth(angle=45) | group("garbhagruha/shrines")
+# --- SINHASAN: s_right ---
+_s_right_d1 = box(3.4, 2.3, 0.42, z0=2.44) | move(7.6, 13.6, 0)
+_s_right_d2 = box(2.992, 1.85, 0.46, z0=2.86) | move(7.6, 13.76, 0)
+_s_right_d3 = box(2.584, 1.45, 0.24, z0=3.32) | move(7.6, 13.86, 0)
+s_right_dais = union([_s_right_d1, _s_right_d2, _s_right_d3]) | mat("sinhasan_marble", color=marble_white, metallic=0.0, roughness=0.20) | smooth(angle=30) | group("garbhagruha/shrines")
+
+_s_right_pl = cyl(0.11, 2.65, segs=14, z0=3.56) | move(6.58, 13.75, 0)
+_s_right_pr = cyl(0.11, 2.65, segs=14, z0=3.56) | move(8.62, 13.75, 0)
+_s_right_ar = arc_tube(center=(7.6, 13.75, 5.45), rx=1.02, rz=0.72, start=0, end=180, r=0.09)
+_s_right_rf = box(2.584, 0.95, 0.26, z0=6.18) | move(7.6, 13.82, 0) | bevel(top_rim, 0.06, segs=1)
+s_right_frame = union([_s_right_pl, _s_right_pr, _s_right_ar, _s_right_rf]) | mat("sinhasan_gold", color=gold_shrine, metallic=0.92, roughness=0.20) | smooth(angle=45) | group("garbhagruha/shrines")
+
+_s_right_m1l = revolve([(0, 0), (0.2464, 0), (0.2816, 0.1056), (0.1936, 0.1936)], segs=20)
+_s_right_m1r = revolve([(0.176, 0.1936), (0.1672, 0.572), (0.1408, 0.836), (0.1848, 1.1264), (0.1232, 1.2672), (0.0704, 1.32), (0.1056, 1.4608), (0.0968, 1.6016), (0, 1.672)], segs=20)
+s_right_m1_body = union([_s_right_m1l, _s_right_m1r]) | move(7.124, 13.95, 3.56) | mat("murti_ivory", color=marble_ivory, metallic=0.05, roughness=0.26) | smooth(angle=55) | group("garbhagruha/shrines")
+s_right_m1_crown = revolve([(0, 1.6368), (0.1144, 1.6544), (0.088, 1.7952), (0.044, 1.9184), (0, 1.9888)], segs=18) | move(7.124, 13.95, 3.56) | mat("sinhasan_gold", color=gold_shrine, metallic=0.94, roughness=0.18) | smooth(angle=55) | group("garbhagruha/shrines")
+
+_s_right_m2l = revolve([(0, 0), (0.2316, 0), (0.2647, 0.0993), (0.182, 0.182)], segs=20)
+_s_right_m2r = revolve([(0.1654, 0.182), (0.1572, 0.5377), (0.1324, 0.7858), (0.1737, 1.0588), (0.1158, 1.1912), (0.0662, 1.2408), (0.0993, 1.3732), (0.091, 1.5055), (0, 1.5717)], segs=20)
+s_right_m2_body = union([_s_right_m2l, _s_right_m2r]) | move(8.076, 13.95, 3.56) | mat("murti_ivory", color=marble_ivory, metallic=0.05, roughness=0.26) | smooth(angle=55) | group("garbhagruha/shrines")
+s_right_m2_crown = revolve([(0, 1.5386), (0.1075, 1.5551), (0.0827, 1.6875), (0.0414, 1.8033), (0, 1.8695)], segs=18) | move(8.076, 13.95, 3.56) | mat("sinhasan_gold", color=gold_shrine, metallic=0.94, roughness=0.18) | smooth(angle=55) | group("garbhagruha/shrines")
+
+s_right_halo = cyl(0.66, 0.05, segs=24, axis=y) | move(7.6, 14.28, 4.95) | mat("prabha_gold", color=saffron_glow, metallic=0.88, roughness=0.18) | smooth(angle=50) | group("garbhagruha/shrines")
+
+_s_right_rl = box(3.7, 0.07, 0.07, at=(7.6, 12.05, 3.22))
+_s_right_rp1 = cyl(0.04, 0.78, segs=10, z0=2.44) | move(5.968, 12.05, 0)
+_s_right_rp2 = cyl(0.04, 0.78, segs=10, z0=2.44) | move(9.232, 12.05, 0)
+s_right_katheda = union([_s_right_rl, _s_right_rp1, _s_right_rp2]) | mat("brass_rail", color=bronze_bell, metallic=0.90, roughness=0.28) | smooth(angle=45) | group("garbhagruha/shrines")
+
+_bell_proto = revolve([(0, 0), (0.04, 0), (0.04, -1.35), (0.09, -1.42), (0.11, -1.62), (0.18, -1.8), (0.28, -1.94), (0.22, -1.94), (0.14, -1.8), (0, -1.78)], segs=22) | mat("brass_bell", color=bronze_bell, metallic=0.94, roughness=0.22) | smooth(angle=55)
+inst(_bell_proto, at=[(0.0, -10.8, 7.44), (-2.2, 7.6, 7.44), (2.2, 7.6, 7.44), (-7.6, 8.2, 7.44), (7.6, 8.2, 7.44)], group="garbhagruha/bells", name="ghantas")
+
+_diya_proto = revolve([(0, 0), (0.26, 0), (0.22, 0.08), (0.07, 0.18), (0.05, 0.92), (0.14, 0.98), (0.24, 1.05), (0.18, 1.12), (0.04, 1.14), (0.06, 1.32), (0, 1.38)], segs=18) | mat("brass_diya", color=gold_shrine, metallic=0.92, roughness=0.22) | smooth(angle=50)
+inst(_diya_proto, at=[(-3.1, 10.6, 2.44), (3.1, 10.6, 2.44), (-10.1, 10.6, 2.44), (10.1, 10.6, 2.44), (-2.8, -13.6, 2.44), (2.8, -13.6, 2.44)], group="garbhagruha/diyas", name="diya_stands")
