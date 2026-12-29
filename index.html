@@ -80,9 +80,25 @@
           <p id="gpu-detail" class="panel-meta">—</p>
         </div>
 
+        <div class="panel-group">
+          <div class="slider-row">
+            <label for="slider-wind" class="panel-label">Coastal Wind</label>
+            <span id="wind-val" class="slider-val">1.0×</span>
+          </div>
+          <input id="slider-wind" class="sim-slider" type="range" min="0.2" max="2.5" step="0.1" value="1.0" />
+        </div>
+
+        <div class="panel-group">
+          <div class="slider-row">
+            <label for="slider-sun" class="panel-label">Sun Angle</label>
+            <span id="sun-val" class="slider-val">Auto</span>
+          </div>
+          <input id="slider-sun" class="sim-slider" type="range" min="8" max="78" step="1" value="47" />
+        </div>
+
         <div class="panel-group panel-hints">
-          <span class="panel-label">Physics &amp; Controls</span>
-          <p>Drag to orbit · Scroll to zoom · <strong>WASD</strong> walk up stairs · <strong>Q/E</strong> fly · Keys <strong>1–9</strong> switch views</p>
+          <span class="panel-label">Free-Roam Physics</span>
+          <p><strong>Double-tap</strong> anywhere to focus &amp; zoom · Drag to orbit · Right-drag/two-finger pan · <strong>WASD</strong> walk · <strong>Q/E</strong> fly · <strong>Shift</strong> sprint</p>
         </div>
       </section>
     </header>
@@ -90,9 +106,9 @@
     <!-- Top-right 5 photo-matched sky & lighting moods -->
     <nav class="hud-top-right" aria-label="Sky and lighting mood">
       <div class="mood-bar">
-        <button id="btn-mood-sunny" class="mood-btn" type="button">Sunny</button>
+        <button id="btn-mood-sunny" class="mood-btn active" type="button">Sunny</button>
         <button id="btn-mood-overcast" class="mood-btn" type="button">Overcast</button>
-        <button id="btn-mood-sunset" class="mood-btn active" type="button">Sunset</button>
+        <button id="btn-mood-sunset" class="mood-btn" type="button">Sunset</button>
         <button id="btn-mood-twilight" class="mood-btn" type="button">Twilight</button>
         <button id="btn-mood-night" class="mood-btn" type="button">Aarti Night</button>
       </div>
@@ -106,7 +122,7 @@
     <!-- Subtle active view caption -->
     <div id="view-toast" class="view-toast" aria-live="polite">
       <span id="view-toast-title">Drone Overview</span>
-      <span id="view-toast-hint">Full Aksharwadi campus (Photos 1–2)</span>
+      <span id="view-toast-hint">Full Aksharwadi campus (double-tap anywhere to zoom)</span>
     </div>
 
     <!-- Bottom camera view bar -->

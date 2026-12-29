@@ -1,9 +1,15 @@
-# BAPS Aksharwadi Bhavnagar v2 — Terracotta-Pink Perimeter Chhatri Kiosk
+# BAPS Aksharwadi Bhavnagar v3 — Terracotta-Pink Octagonal Chhatri Kiosk w/ Ribbed Dome
 terra_pink = (0.71, 0.44, 0.38)
 terra_dark = (0.58, 0.34, 0.29)
+gold_kalash = (0.94, 0.76, 0.28)
 
-c_base = box(2.8, 2.8, 0.24, z0=0.0) | mat("terra_dark", color=terra_dark, metallic=0.0, roughness=0.72) | group("chhatri")
-_cp = cyl(0.14, 1.85, segs=8, z0=0.24) | mat("terra_pink", color=terra_pink, metallic=0.0, roughness=0.66) | smooth(angle=35)
+_cb1 = box(2.96, 2.96, 0.16, z0=0.0) | bevel(top_rim, 0.04, segs=1)
+_cb2 = box(2.74, 2.74, 0.12, z0=0.16)
+c_base = union([_cb1, _cb2]) | mat("terra_dark", color=terra_dark, metallic=0.0, roughness=0.72) | vcolor(ao=0.28, low=(0.80,0.74,0.72), high=(1.0,0.99,0.98), axis=z, multiply=true) | group("chhatri")
+_cp = cyl(0.145, 1.84, segs=12, z0=0.28) | mat("terra_pink", color=terra_pink, metallic=0.0, roughness=0.66) | smooth(angle=35)
 inst(_cp, at=[(-1.05,-1.05,0),(1.05,-1.05,0),(-1.05,1.05,0),(1.05,1.05,0)], group="chhatri", name="pillars")
-c_eave = box(3.35, 3.35, 0.22, z0=2.09) | bevel(bottom_rim, 0.08, segs=1) | mat("terra_dark", color=terra_dark, metallic=0.0, roughness=0.70) | group("chhatri")
-c_dome = revolve([(0,2.31),(1.28,2.31),(1.32,2.62),(1.14,3.15),(0.72,3.62),(0.24,3.92),(0,4.08)], segs=22) | mat("terra_pink", color=terra_pink, metallic=0.0, roughness=0.62) | smooth(angle=55) | group("chhatri")
+c_eave = box(3.46, 3.46, 0.24, z0=2.12) | bevel(bottom_rim, 0.09, segs=1) | mat("terra_dark", color=terra_dark, metallic=0.0, roughness=0.70) | group("chhatri")
+c_dome = revolve([(0,2.36),(1.28,2.36),(1.34,2.66),(1.14,3.18),(0.72,3.64),(0.24,3.94),(0,4.10)], segs=24) | mat("terra_pink", color=terra_pink, metallic=0.0, roughness=0.62) | smooth(angle=55) | group("chhatri")
+_crib = arc_tube(center=(0,0,2.64), rx=1.28, rz=1.42, start=10, end=85, r=0.042) | mat("terra_dark", color=terra_dark, metallic=0.0, roughness=0.64) | smooth(angle=50)
+c_ribs = _crib | pattern_radial(12, r=0.0, axis=z) | group("chhatri")
+c_finial = revolve([(0,4.08),(0.14,4.08),(0.12,4.24),(0.05,4.42),(0,4.52)], segs=14) | mat("gold_kalash", color=gold_kalash, metallic=0.92, roughness=0.20) | smooth(angle=55) | group("chhatri")

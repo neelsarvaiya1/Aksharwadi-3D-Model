@@ -1,4 +1,4 @@
-# BAPS Aksharwadi Bhavnagar v2 — Wide Open Marble Terrace (base Z=0.64 -> walking Z=2.08)
+# BAPS Aksharwadi Bhavnagar v3 — Wide Open Marble Terrace w/ molded dado (base Z=0.64 -> Z=2.08)
 sandstone_ochre = (0.78, 0.56, 0.39)
 sandstone_dark = (0.64, 0.43, 0.30)
 marble_cream = (0.94, 0.92, 0.87)
@@ -6,35 +6,29 @@ dark_runner = (0.28, 0.25, 0.24)
 lawn_green = (0.26, 0.48, 0.22)
 steel = (0.82, 0.84, 0.86)
 
-# Wide lower plinth core (sits on walkway Z=0.64, top Z=2.08, X: -18.5..+18.5, Y: -19.0..+21.0)
-plinth_base = box(37.6, 40.6, 0.44, z0=0.64) | move(0, 1.0, 0) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.74) | group("plinth")
-plinth_body = box(36.8, 39.8, 0.96, z0=1.08) | move(0, 1.0, 0) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.64) | group("plinth")
+plinth_base = box(37.8, 40.8, 0.44, z0=0.64) | move(0, 1.0, 0) | bevel(top_rim, 0.08, segs=1) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.74) | group("plinth")
+plinth_body = box(36.8, 39.8, 0.82, z0=1.08) | move(0, 1.0, 0) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.64) | vcolor(ao=0.30, low=(0.78,0.74,0.70), high=(1.0,0.99,0.98), axis=z, multiply=true) | group("plinth")
+plinth_cap = box(37.2, 40.2, 0.14, z0=1.90) | move(0, 1.0, 0) | bevel(bottom_rim, 0.04, segs=1) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.68) | group("plinth")
 marble_terrace = box(36.6, 39.6, 0.10, z0=2.00) | move(0, 1.0, 0) | mat("marble_cream", color=marble_cream, metallic=0.0, roughness=0.18) | group("plinth")
 
-# Dark polished stone center runner path straight into the central entrance!
 center_runner = box(2.2, 8.6, 0.025, z0=2.09) | move(0, -14.8, 0) | mat("dark_runner", color=dark_runner, metallic=0.05, roughness=0.22) | group("plinth")
 
-# Low white marble perimeter terrace curb walls (open front view matching Photos 1 & 2!)
-curb_fl = box(12.2, 0.45, 0.44, z0=2.08) | move(-12.2, -18.6, 0) | mat("marble_cream", color=marble_cream, metallic=0.0, roughness=0.25) | group("plinth")
-curb_fr = box(12.2, 0.45, 0.44, z0=2.08) | move(12.2, -18.6, 0) | mat("marble_cream", color=marble_cream, metallic=0.0, roughness=0.25) | group("plinth")
-curb_l = box(0.45, 39.2, 0.44, z0=2.08) | move(-18.1, 1.0, 0) | mat("marble_cream", color=marble_cream, metallic=0.0, roughness=0.25) | group("plinth")
-curb_r = box(0.45, 39.2, 0.44, z0=2.08) | move(18.1, 1.0, 0) | mat("marble_cream", color=marble_cream, metallic=0.0, roughness=0.25) | group("plinth")
+curb_fl = box(12.2, 0.45, 0.44, z0=2.08) | move(-12.2, -18.6, 0) | bevel(top_rim, 0.04, segs=1) | mat("marble_cream", color=marble_cream, metallic=0.0, roughness=0.25) | group("plinth")
+curb_fr = box(12.2, 0.45, 0.44, z0=2.08) | move(12.2, -18.6, 0) | bevel(top_rim, 0.04, segs=1) | mat("marble_cream", color=marble_cream, metallic=0.0, roughness=0.25) | group("plinth")
+curb_l = box(0.45, 39.2, 0.44, z0=2.08) | move(-18.1, 1.0, 0) | bevel(top_rim, 0.04, segs=1) | mat("marble_cream", color=marble_cream, metallic=0.0, roughness=0.25) | group("plinth")
+curb_r = box(0.45, 39.2, 0.44, z0=2.08) | move(18.1, 1.0, 0) | bevel(top_rim, 0.04, segs=1) | mat("marble_cream", color=marble_cream, metallic=0.0, roughness=0.25) | group("plinth")
 
-# Raised green grass corner strips flanking the terrace apron (Photos 1 & 2!)
 lawn_fl = box(5.2, 2.2, 0.24, z0=0.64) | move(-13.8, -20.5, 0) | mat("lawn_strip", color=lawn_green, metallic=0.0, roughness=0.90) | group("plinth")
 lawn_fr = box(5.2, 2.2, 0.24, z0=0.64) | move(13.8, -20.5, 0) | mat("lawn_strip", color=lawn_green, metallic=0.0, roughness=0.90) | group("plinth")
 
-# Broad front ceremonial steps (8 steps: Z=0.64 -> 2.08 across Y=-22.2 -> -19.0, width 10.8m)
 _fs = [box(10.8, 0.42 * (8 - i) + 0.5, 0.18, at=(0, -18.8 - (0.42 * (8 - i)) / 2, 0.64 + 0.18 * i + 0.09)) for i in range(8)]
 front_stairs = union(_fs) | mat("marble_steps", color=marble_cream, metallic=0.0, roughness=0.24) | group("plinth/stairs")
 
-# 3 Brushed Stainless-Steel Handrails on front steps (EXACT Photo 1!)
-_rail_bar = cyl(0.036, 3.85, segs=10, axis=y) | rot(-22, 0, 0) | move(0, -20.4, 2.15)
-_rp1 = cyl(0.036, 0.90, segs=10, z0=0.64) | move(0, -22.1, 0)
-_rp2 = cyl(0.036, 0.90, segs=10, z0=2.08) | move(0, -18.7, 0)
+_rail_bar = cyl(0.036, 3.85, segs=12, axis=y) | rot(-22, 0, 0) | move(0, -20.4, 2.15)
+_rp1 = cyl(0.036, 0.90, segs=12, z0=0.64) | move(0, -22.1, 0)
+_rp2 = cyl(0.036, 0.90, segs=12, z0=2.08) | move(0, -18.7, 0)
 _rail_proto = union([_rail_bar, _rp1, _rp2]) | mat("steel_rail", color=steel, metallic=0.92, roughness=0.20) | smooth(angle=50)
 inst(_rail_proto, at=[(-5.1, 0, 0), (0, 0, 0), (5.1, 0, 0)], group="plinth/stairs", name="front_handrails")
 
-# Rear Pradakshina staircase (Y = +20.8 -> +24.0)
 _rs = [box(5.6, 0.40 * (8 - i) + 0.4, 0.18, at=(0, 20.8 + (0.40 * (8 - i)) / 2, 0.64 + 0.18 * i + 0.09)) for i in range(8)]
 rear_stairs = union(_rs) | mat("marble_steps", color=marble_cream, metallic=0.0, roughness=0.26) | group("plinth/stairs")

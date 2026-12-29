@@ -314,6 +314,49 @@ body,
   font-weight: 600;
 }
 
+.slider-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.slider-val {
+  font-size: 0.68rem;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.sim-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 240, 220, 0.16);
+  outline: none;
+  cursor: pointer;
+}
+
+.sim-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent-gold);
+  border: 1.5px solid #1c130b;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+}
+
+.sim-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent-gold);
+  border: 1.5px solid #1c130b;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+}
+
 /* Top-right Lighting Mood Bar */
 .hud-top-right {
   position: fixed;

@@ -1,19 +1,31 @@
 /**
- * High-Resolution Procedural Geological Rock & Paving PBR Texture Suite
+ * High-Resolution Procedural Geological Rock, Facade, Metal, Paving & Foliage PBR Texture Suite
  * Matched to real photographs of BAPS Shri Swaminarayan Mandir (Aksharwadi), Bhavnagar.
  *
  * Generates seamless tileable CanvasTextures with Sobel tangent-space normalMap,
  * calibrated roughnessMap, and bumpMap:
- *  - sandstoneOchre  : Warm honey-ochre / dusty golden-tan main Mandir sandstone (#c89972)
- *  - sandstonePink   : Terracotta-pink perimeter colonnade sandstone (#b56f61)
- *  - sandstoneDark   : Deeper shadowed carving sandstone
- *  - sandstoneWarm   : Lighter sunlit honey-buff sandstone trim
- *  - marble          : Creamy white Makrana marble with grey-gold calcite veins
- *  - walkwayPattern  : Photo 1/2/3 cream-tan stone walkway pavers w/ darker geometric borders
- *  - diamondMosaic   : Photo 3 foreground diagonal diamond white china-mosaic w/ terracotta strips
- *  - interlockPaver  : Photo 2/7 grey interlocking zigzag concrete pavers (parking/rear aprons)
- *  - pavers          : Backwards-compatible alias for walkwayPattern
- *  - lawn            : Multi-tone lush parterre garden grass w/ subtle mower stripes
+ *  - sandstoneOchre       : 1024px warm honey-ochre main Mandir sandstone (#c89972) w/ dentil frieze
+ *  - sandstonePink        : 1024px terracotta-pink colonnade sandstone (#b56f61) w/ dentil frieze
+ *  - sandstoneDark        : 512px deeper shadowed carving sandstone
+ *  - sandstoneWarm        : 512px lighter sunlit honey-buff sandstone trim
+ *  - marble               : 512px creamy white Makrana marble with grey-gold calcite veins
+ *  - walkwayPattern       : 1024px cream-tan walkway pavers w/ diamond stone center medallions
+ *  - diamondMosaic        : 512px diagonal diamond white china-mosaic w/ terracotta strips
+ *  - interlockPaver       : 512px grey interlocking zigzag concrete pavers (parking/rear aprons)
+ *  - pavers               : Backwards-compatible alias for walkwayPattern
+ *  - lawn                 : 512px multi-scale lush parterre garden grass blades w/ mower stripes
+ *  - brushedGold          : 512px micro-brushed directional 24k gold PBR (Nilkanth Varni)
+ *  - bark                 : 512px fibrous ringed neem/palm trunk PBR
+ *  - apartmentFacadeGrey  : 512px Bhavnagar cool blue-grey residential tower facade
+ *  - apartmentFacadePeach : 512px Bhavnagar warm peach-terracotta residential tower facade
+ *  - commercialGlass      : 512px modern curtain-wall glass office facade w/ silver mullions
+ *  - palmFrondAlpha       : 512px alpha-cutout feathered pinnate palm frond blade
+ *  - leafClusterAlpha     : 512px alpha-cutout twig cluster of 16 overlapping ficus/neem leaves
+ *
+ * Also exports:
+ *  - createSkyEquirectangular(mood)
+ *  - ensureBoxProjectedUVs(geometry, scale)
+ *  - applySandstoneLayering(material)
  */
 import * as THREE from 'three';
 
@@ -86,7 +98,6 @@ function heightToNormalCanvas(heightData, size, strength = 2.6) {
       const b = at(x, y + 1);
       const br = at(x + 1, y + 1);
 
-      // Sobel gradient normalized by 4 so strength matches classic central-diff scale
       const dx = ((tr + 2 * r + br) - (tl + 2 * l + bl)) * 0.25 * strength;
       const dy = ((bl + 2 * b + br) - (tl + 2 * t + tr)) * 0.25 * strength;
       const invLen = 1 / Math.sqrt(dx * dx + dy * dy + 1);
@@ -135,12 +146,27 @@ function wrapTex(canvas, repeatX, repeatY, isColor, anisotropy) {
   return tex;
 }
 
+function clampTex(canvas, isColor, anisotropy) {
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.anisotropy = anisotropy;
+  if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 function clampByte(n) {
   return n < 0 ? 0 : (n > 255 ? 255 : Math.round(n));
 }
 
+function smoothstep(edge0, edge1, x) {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
 /* -------------------------------------------------------------------------- */
-/*  Geological Sandstone Ashlar PBR Generator                                 */
+/*  Geological Sandstone Ashlar PBR Generator (Clean BAPS Carved Stone)       */
 /* -------------------------------------------------------------------------- */
 
 function makeSandstoneSet(size = 512, variant = 'ochre', anisotropy = 8) {
@@ -158,16 +184,33 @@ function makeSandstoneSet(size = 512, variant = 'ochre', anisotropy = 8) {
 
   const height = new Float32Array(size * size);
 
-  // Calibrated to real Aksharwadi Bhavnagar photography
+  // Calibrated to freshly-maintained Aksharwadi Bhavnagar photography
   const palettes = {
-    ochre: { rgb: [200, 153, 114], seed: 103, rows: 8, cols: 4, roughBase: 0.72, normStr: 3.1, bandAmp: 0.065, strataTint: [18, 12, 4] },
-    pink:  { rgb: [181, 111, 97],  seed: 211, rows: 8, cols: 4, roughBase: 0.75, normStr: 3.0, bandAmp: 0.055, strataTint: [16, 8, 8] },
-    dark:  { rgb: [147, 100, 76],  seed: 307, rows: 8, cols: 4, roughBase: 0.80, normStr: 3.4, bandAmp: 0.075, strataTint: [14, 9, 5] },
-    warm:  { rgb: [214, 174, 134], seed: 419, rows: 6, cols: 3, roughBase: 0.68, normStr: 2.6, bandAmp: 0.050, strataTint: [14, 11, 6] },
+    ochre: {
+      rgb: [204, 156, 117], seed: 103, rows: 8, cols: 4,
+      roughBase: 0.70, normStr: 3.3, bandAmp: 0.115, dentilCount: 32,
+      strataTint: [20, 14, 6],
+    },
+    pink: {
+      rgb: [184, 114, 99], seed: 211, rows: 8, cols: 4,
+      roughBase: 0.73, normStr: 3.2, bandAmp: 0.105, dentilCount: 32,
+      strataTint: [18, 9, 8],
+    },
+    dark: {
+      rgb: [149, 102, 78], seed: 307, rows: 8, cols: 4,
+      roughBase: 0.78, normStr: 3.5, bandAmp: 0.095, dentilCount: 24,
+      strataTint: [14, 9, 5],
+    },
+    warm: {
+      rgb: [216, 177, 138], seed: 419, rows: 6, cols: 3,
+      roughBase: 0.66, normStr: 2.7, bandAmp: 0.080, dentilCount: 24,
+      strataTint: [14, 11, 6],
+    },
   };
   const cfg = palettes[variant] || palettes.ochre;
   const [br, bg, bb] = cfg.rgb;
   const { rows, cols, seed } = cfg;
+  const pxScale = size / 512;
 
   for (let y = 0; y < size; y++) {
     const v = y / size;
@@ -181,58 +224,94 @@ function makeSandstoneSet(size = 512, variant = 'ochre', anisotropy = 8) {
       const cx = cu - col;
 
       const blockSeed = (row * 31 + col * 17) & 31;
-      const blockTint = (hash2D(col, row, seed + 401) - 0.5) * 24;
-      const warmShift = (hash2D(col, row, seed + 613) - 0.5) * 10;
+      const blockTint = (hash2D(col, row, seed + 401) - 0.5) * 18;
+      const warmShift = (hash2D(col, row, seed + 613) - 0.5) * 8;
 
       // Flowing sedimentary rock strata warped by multi-octave fBm
       const warp = fbm(u, v, 4, 3, seed + 19);
-      const strata = Math.sin((v * 20 + warp * 2.2) * Math.PI) * 0.5 + 0.5;
+      const strata = Math.sin((v * 22 + warp * 2.1) * Math.PI) * 0.5 + 0.5;
       const fine = fbm(u, v, 16, 4, seed + 71 + blockSeed);
       const micro = fbm(u, v, 32, 2, seed + 131);
 
-      // Quartz & dark iron-oxide mineral flecks
+      // Quartz crystalline sparkle & subtle natural stone pores
       const speck = hash2D(x, y, seed + 911);
-      const pit = speck < 0.038 ? (0.038 - speck) * 7.5 : 0.0;
-      const mica = speck > 0.968 ? (speck - 0.968) * 9.0 : 0.0;
+      const pit = speck < 0.030 ? (0.030 - speck) * 7.0 : 0.0;
+      const quartz = speck > 0.958 ? (speck - 0.958) * 11.0 : 0.0;
 
-      // Natural chiseled ashlar mortar seams with slight organic edge wobble
-      const edgeWobble = (micro - 0.5) * 1.4;
+      // Crisp beveled ashlar mortar joints with very light hand-chisel wobble
+      const edgeWobble = (micro - 0.5) * 0.9 * pxScale;
       const seamY = Math.min(ry, 1 - ry) * (size / rows) + edgeWobble;
       const seamX = Math.min(cx, 1 - cx) * (size / cols) + edgeWobble;
       const seamDist = Math.min(seamY, seamX);
-      const isMortar = seamDist < 2.4 ? Math.max(0, 1.0 - seamDist / 2.4) : 0.0;
-      const bevel = seamDist < 7.0 ? Math.max(0, seamDist / 7.0) : 1.0;
+      const mortarWidth = 2.1 * pxScale;
+      const bevelWidth = 6.2 * pxScale;
+      const isMortar = seamDist < mortarWidth ? Math.max(0, 1.0 - seamDist / mortarWidth) : 0.0;
+      const bevel = seamDist < bevelWidth ? smoothstep(mortarWidth * 0.5, bevelWidth, seamDist) : 1.0;
 
-      // Subtle hand-dressed horizontal floral/chisel frieze band on alternating rows
-      const band = (row % 2 === 1 && Math.abs(ry - 0.5) < 0.095)
-        ? cfg.bandAmp * Math.sin(u * Math.PI * 32)
-        : 0.0;
+      // Deep crisp carved dentil frieze bands on alternating ashlar courses
+      let dentilRelief = 0.0;
+      let dentilAO = 1.0;
+      if (row % 2 === 1) {
+        const dDist = Math.abs(ry - 0.5);
+        // Upper and lower fillet molding rails framing the dentil teeth
+        const isRail = (dDist > 0.135 && dDist < 0.190);
+        const isRecess = (dDist <= 0.135);
+        if (isRail) {
+          dentilRelief = cfg.bandAmp * 0.72;
+          dentilAO = 1.03;
+        } else if (isRecess) {
+          // Crisp rectangular carved dentil tooth with subtle chamfered side notches
+          const teethU = (u * cfg.dentilCount) % 1;
+          const toothMask = smoothstep(0.14, 0.22, teethU) * (1.0 - smoothstep(0.78, 0.86, teethU));
+          const vertMask = 1.0 - smoothstep(0.085, 0.125, dDist);
+          const tooth = toothMask * vertMask;
+          // Recessed shadow groove behind teeth
+          dentilRelief = -cfg.bandAmp * 0.95 + tooth * (cfg.bandAmp * 1.95);
+          // Soft ambient occlusion inside carved frieze pockets (clean, not muddy)
+          dentilAO = 0.78 + tooth * 0.28;
+        }
+      } else {
+        // Subtle fine horizontal floral chisel groove on alternate plain courses
+        const bandEdge = Math.abs(ry - 0.5);
+        if (bandEdge < 0.032) {
+          const bead = Math.sin(u * Math.PI * cfg.dentilCount * 2) * 0.5 + 0.5;
+          dentilRelief = (bead - 0.45) * cfg.bandAmp * 0.35;
+          dentilAO = 0.93 + bead * 0.09;
+        }
+      }
 
-      // Gentle water-weathered vertical streaking inside crevices
-      const weather = fbm(u * 2, v * 0.5, 8, 2, seed + 503);
-      const creviceAO = 1.0 - isMortar * 0.42 - (1 - bevel) * 0.11 - pit * 0.25;
+      // Clean freshly-maintained BAPS stone crevice AO
+      const creviceAO = (1.0 - isMortar * 0.36 - (1 - bevel) * 0.10 - pit * 0.20) * dentilAO;
 
       const h = Math.max(0, Math.min(1,
-        (0.58 + fine * 0.22 + strata * 0.12 + micro * 0.06 + band - pit * 0.28) * bevel - isMortar * 0.42,
+        (0.58 + fine * 0.20 + strata * 0.11 + micro * 0.05 + dentilRelief - pit * 0.24) * (0.65 + bevel * 0.35) - isMortar * 0.38,
       ));
       height[y * size + x] = h;
 
-      const shade = (0.85 + fine * 0.18 + strata * 0.08 + (weather - 0.5) * 0.08 + mica * 0.22) * creviceAO;
+      const quartzLift = quartz * 0.24;
+      const shade = (0.87 + fine * 0.16 + strata * 0.08 + quartzLift) * creviceAO;
       const idx = (y * size + x) * 4;
-      cImg.data[idx] = clampByte((br + blockTint + warmShift + (strata - 0.5) * cfg.strataTint[0]) * shade);
-      cImg.data[idx + 1] = clampByte((bg + blockTint * 0.85 + (strata - 0.5) * cfg.strataTint[1]) * shade);
-      cImg.data[idx + 2] = clampByte((bb + blockTint * 0.72 - warmShift * 0.5 + (strata - 0.5) * cfg.strataTint[2]) * shade);
+      cImg.data[idx] = clampByte((br + blockTint + warmShift + (strata - 0.5) * cfg.strataTint[0]) * shade + quartz * 10);
+      cImg.data[idx + 1] = clampByte((bg + blockTint * 0.85 + (strata - 0.5) * cfg.strataTint[1]) * shade + quartz * 8);
+      cImg.data[idx + 2] = clampByte((bb + blockTint * 0.72 - warmShift * 0.45 + (strata - 0.5) * cfg.strataTint[2]) * shade + quartz * 6);
       cImg.data[idx + 3] = 255;
 
-      // Roughness: polished/honed stone slightly smoother, pits & mortar distinctly matte
-      const rough = cfg.roughBase + (1 - strata) * 0.12 + isMortar * 0.22 + pit * 0.20 + (fine - 0.5) * 0.14 - mica * 0.30;
-      const rv = clampByte(rough * 255);
+      // Calibrated roughness: smooth quartz glints, matte mortar & carved pockets
+      const rough = cfg.roughBase
+        + (1 - strata) * 0.11
+        + isMortar * 0.22
+        + pit * 0.18
+        + (1 - dentilAO) * 0.24
+        + (fine - 0.5) * 0.12
+        - quartz * 0.42;
+      const rv = clampByte(Math.max(0.18, Math.min(0.98, rough)) * 255);
       rImg.data[idx] = rv;
       rImg.data[idx + 1] = rv;
       rImg.data[idx + 2] = rv;
       rImg.data[idx + 3] = 255;
     }
   }
+
   cCtx.putImageData(cImg, 0, 0);
   rCtx.putImageData(rImg, 0, 0);
   const nCanvas = heightToNormalCanvas(height, size, cfg.normStr);
@@ -278,11 +357,8 @@ function makeMarbleSet(size = 512, anisotropy = 8) {
 
       const n = fbm(u, v, 6, 5, 223);
       const nFine = fbm(u, v, 16, 3, 277);
-      // Primary soft silver-grey calcite veins
       const vein = Math.pow(Math.max(0, 1 - Math.abs(Math.sin((u * 2 + v * 3 + n * 3.8) * Math.PI))), 8);
-      // Delicate secondary warm-gold Makrana veins
       const goldVein = Math.pow(Math.max(0, 1 - Math.abs(Math.sin((u * 3 - v * 2 + n * 4.4 + nFine * 0.6) * Math.PI))), 14);
-      // Fine crystalline clouding
       const cloud = (n - 0.5) * 14;
 
       const distEdge = Math.min(tx, 1 - tx, ty, 1 - ty) * (size / tiles);
@@ -297,7 +373,6 @@ function makeMarbleSet(size = 512, anisotropy = 8) {
       cImg.data[i + 2] = clampByte(base - 10 - goldVein * 34);
       cImg.data[i + 3] = 255;
 
-      // Mirror-honed clearcoat Makrana marble roughness (very low on slabs, higher in veins/grout)
       const rv = clampByte((0.10 + vein * 0.10 + goldVein * 0.08 + nFine * 0.05 + seam * 0.58) * 255);
       rImg.data[i] = rv;
       rImg.data[i + 1] = rv;
@@ -319,7 +394,8 @@ function makeMarbleSet(size = 512, anisotropy = 8) {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Photo 1/2/3 Cream-Tan Stone Walkway Pavers w/ Geometric Border Grid       */
+/*  Cream-Tan Stone Walkway Pavers w/ Diamond Stone Center Medallions         */
+/*  Matched to n4s8oo.jpg & d8nja6.jpg central axial courtyard paving         */
 /* -------------------------------------------------------------------------- */
 
 function makeWalkwayPatternSet(size = 1024, anisotropy = 8) {
@@ -336,8 +412,8 @@ function makeWalkwayPatternSet(size = 1024, anisotropy = 8) {
   const height = new Float32Array(size * size);
   height.fill(0.76);
 
-  // Dark sandy grout base
-  ctx.fillStyle = '#8b7762';
+  // Warm sandy grout base
+  ctx.fillStyle = '#9b8670';
   ctx.fillRect(0, 0, size, size);
   rCtx.fillStyle = '#dedede';
   rCtx.fillRect(0, 0, size, size);
@@ -346,33 +422,32 @@ function makeWalkwayPatternSet(size = 1024, anisotropy = 8) {
   const step = size / cells;
   const gap = 3;
 
-  // Draw cream-tan stone tiles + alternating subtle terracotta border framework
   for (let r = 0; r < cells; r++) {
     for (let c = 0; c < cells; c++) {
       const isBorderBand = (r % 4 === 0) || (c % 4 === 0);
       const isCornerAccent = (r % 4 === 0) && (c % 4 === 0);
-      const jitter = (hash2D(c, r, 555) - 0.5) * 16;
+      const jitter = (hash2D(c, r, 555) - 0.5) * 14;
 
       let R, G, B, rough;
       if (isCornerAccent) {
-        // Deeper ochre-terracotta square node at grid intersections
-        R = 148 + jitter * 0.7;
-        G = 102 + jitter * 0.6;
-        B = 78 + jitter * 0.5;
-        rough = 178;
+        // Warm ochre-terracotta square node at border intersections
+        R = 162 + jitter * 0.6;
+        G = 116 + jitter * 0.5;
+        B = 88 + jitter * 0.4;
+        rough = 172;
       } else if (isBorderBand) {
-        // Subtle darker warm taupe-brown border band framing light inner field
-        R = 176 + jitter * 0.7;
-        G = 136 + jitter * 0.6;
-        B = 108 + jitter * 0.5;
-        rough = 166;
+        // Subtle darker warm taupe-tan border band framing light inner field
+        R = 188 + jitter * 0.6;
+        G = 152 + jitter * 0.55;
+        B = 122 + jitter * 0.45;
+        rough = 162;
       } else {
-        // Warm cream-tan Dholpur/Kota sunlit walkway stone
+        // Clean warm cream-tan Dholpur/Kota sunlit walkway stone
         const alt = (r + c) % 2 === 0;
-        R = (alt ? 222 : 210) + jitter;
-        G = (alt ? 198 : 185) + jitter * 0.9;
-        B = (alt ? 168 : 154) + jitter * 0.8;
-        rough = alt ? 148 : 156;
+        R = (alt ? 226 : 217) + jitter * 0.85;
+        G = (alt ? 202 : 192) + jitter * 0.8;
+        B = (alt ? 173 : 162) + jitter * 0.7;
+        rough = alt ? 142 : 150;
       }
 
       const x0 = c * step + gap;
@@ -384,16 +459,68 @@ function makeWalkwayPatternSet(size = 1024, anisotropy = 8) {
       rCtx.fillStyle = `rgb(${rough},${rough},${rough})`;
       rCtx.fillRect(x0, y0, sz, sz);
 
-      // Subtle inner geometric inlay frame inside large inner tiles
-      if (!isBorderBand && r % 4 === 2 && c % 4 === 2) {
-        ctx.strokeStyle = 'rgba(138, 96, 70, 0.35)';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(x0 + 14, y0 + 14, sz - 28, sz - 28);
+      // Subtle inner stepped border notch along main grid edge bands
+      if (isBorderBand && !isCornerAccent) {
+        ctx.fillStyle = 'rgba(232, 214, 190, 0.28)';
+        if (r % 4 === 0) {
+          ctx.fillRect(x0 + sz * 0.34, y0 + sz * 0.22, sz * 0.32, sz * 0.56);
+        } else {
+          ctx.fillRect(x0 + sz * 0.22, y0 + sz * 0.34, sz * 0.56, sz * 0.32);
+        }
       }
     }
   }
 
-  // Pixel pass: add fine honed stone grain, slight bevels, and recessed grout joints
+  // Subtle geometric diamond stone center medallions (matching n4s8oo.jpg & d8nja6.jpg)
+  const medOffsets = [
+    [step * 2.5, step * 2.5],
+    [step * 6.5, step * 2.5],
+    [step * 2.5, step * 6.5],
+    [step * 6.5, step * 6.5],
+  ];
+  for (const [mx, my] of medOffsets) {
+    // Outer soft cream diamond frame
+    ctx.save();
+    ctx.translate(mx, my);
+    ctx.rotate(Math.PI / 4);
+
+    const outer = step * 0.72;
+    ctx.strokeStyle = 'rgba(176, 134, 102, 0.52)';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(-outer / 2, -outer / 2, outer, outer);
+
+    const mid = step * 0.52;
+    ctx.fillStyle = 'rgba(240, 224, 200, 0.62)';
+    ctx.fillRect(-mid / 2, -mid / 2, mid, mid);
+    ctx.strokeStyle = 'rgba(164, 118, 86, 0.45)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(-mid / 2, -mid / 2, mid, mid);
+
+    const inner = step * 0.24;
+    ctx.fillStyle = 'rgba(196, 152, 118, 0.55)';
+    ctx.fillRect(-inner / 2, -inner / 2, inner, inner);
+    ctx.restore();
+
+    // Crisp unrotated tiny corner star-square accent
+    ctx.save();
+    ctx.translate(mx, my);
+    const sq = step * 0.36;
+    ctx.strokeStyle = 'rgba(244, 232, 212, 0.50)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(-sq / 2, -sq / 2, sq, sq);
+    ctx.restore();
+
+    // Slightly smoother honed finish on medallion inlay
+    rCtx.save();
+    rCtx.translate(mx, my);
+    rCtx.rotate(Math.PI / 4);
+    const rOuter = step * 0.52;
+    rCtx.fillStyle = 'rgb(122,122,122)';
+    rCtx.fillRect(-rOuter / 2, -rOuter / 2, rOuter, rOuter);
+    rCtx.restore();
+  }
+
+  // Pixel pass: honed stone grain, subtle bevels, recessed mortar joints & medallion relief
   const img = ctx.getImageData(0, 0, size, size);
   const rImg = rCtx.getImageData(0, 0, size, size);
   for (let y = 0; y < size; y++) {
@@ -403,22 +530,38 @@ function makeWalkwayPatternSet(size = 1024, anisotropy = 8) {
       const edgeDist = Math.min(tx, step - tx, ty, step - ty);
       const isSeam = edgeDist < gap;
       const isBevel = edgeDist < gap + 4;
-      const grain = (hash2D(x, y, 777) - 0.5) * 14;
-      const macro = (valueNoise((x / size) * 24, (y / size) * 24, 24, 443) - 0.5) * 14;
+      const grain = (hash2D(x, y, 777) - 0.5) * 12;
+      const macro = (valueNoise((x / size) * 24, (y / size) * 24, 24, 443) - 0.5) * 12;
+
+      // Subtle diamond medallion inlay seam depth
+      let medGroove = 0;
+      for (let m = 0; m < medOffsets.length; m++) {
+        const dx = Math.abs(x - medOffsets[m][0]);
+        const dy = Math.abs(y - medOffsets[m][1]);
+        const manh = dx + dy;
+        if (Math.abs(manh - step * 0.51) < 2.2 || Math.abs(manh - step * 0.37) < 1.8) {
+          medGroove = 0.24;
+          break;
+        }
+      }
 
       const i = (y * size + x) * 4;
-      const darken = isSeam ? 42 : (isBevel ? 12 : 0);
+      const darken = isSeam ? 38 : (isBevel ? 10 : 0);
       img.data[i] = clampByte(img.data[i] + grain + macro - darken);
       img.data[i + 1] = clampByte(img.data[i + 1] + grain + macro * 0.9 - darken);
       img.data[i + 2] = clampByte(img.data[i + 2] + grain + macro * 0.8 - darken * 0.85);
 
-      const hVal = isSeam ? 0.16 : (isBevel ? 0.52 + (edgeDist - gap) * 0.06 : 0.78 + (grain / 180) + (macro / 160));
+      const hVal = isSeam
+        ? 0.18
+        : (isBevel
+          ? 0.54 + (edgeDist - gap) * 0.055
+          : 0.78 + (grain / 180) + (macro / 160) - medGroove);
       height[y * size + x] = Math.max(0, Math.min(1, hVal));
 
       if (isSeam) {
-        rImg.data[i] = rImg.data[i + 1] = rImg.data[i + 2] = 232;
+        rImg.data[i] = rImg.data[i + 1] = rImg.data[i + 2] = 230;
       } else {
-        const rv = clampByte(rImg.data[i] + grain * 0.8);
+        const rv = clampByte(rImg.data[i] + grain * 0.75 + medGroove * 110);
         rImg.data[i] = rImg.data[i + 1] = rImg.data[i + 2] = rv;
       }
     }
@@ -435,10 +578,10 @@ function makeWalkwayPatternSet(size = 1024, anisotropy = 8) {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Photo 3 Diagonal Diamond-Grid White China-Mosaic / Terrazzo w/ Terracotta */
+/*  Diagonal Diamond-Grid White China-Mosaic / Terrazzo w/ Terracotta Strips  */
 /* -------------------------------------------------------------------------- */
 
-function makeDiamondMosaicSet(size = 1024, anisotropy = 8) {
+function makeDiamondMosaicSet(size = 512, anisotropy = 8) {
   const cCanvas = document.createElement('canvas');
   cCanvas.width = size;
   cCanvas.height = size;
@@ -452,14 +595,12 @@ function makeDiamondMosaicSet(size = 1024, anisotropy = 8) {
   const rImg = rCtx.createImageData(size, size);
 
   const height = new Float32Array(size * size);
-
-  // Diagonal lattice: N=6 guarantees exact seamless wrapping along all 4 texture edges!
   const N = 6;
+
   for (let y = 0; y < size; y++) {
     const v = y / size;
     for (let x = 0; x < size; x++) {
       const u = x / size;
-      // Rotate 45° cleanly in periodic integer frequency space
       const da = (u + v) * N;
       const db = (u - v + 4) * N;
       const ia = Math.floor(da);
@@ -471,17 +612,13 @@ function makeDiamondMosaicSet(size = 1024, anisotropy = 8) {
       const edgeB = Math.min(fb, 1 - fb);
       const edgeDist = Math.min(edgeA, edgeB);
 
-      // Major terracotta diamond border frame every 3rd diamond cell
       const isBorderStrip = ((ia % 3 === 0) && edgeA < 0.095) || ((ib % 3 === 0) && edgeB < 0.095);
-      // Small terracotta diamond jewel at intersections
       const isJewel = (Math.min(edgeA, edgeB) < 0.145) && ((ia % 3 === 0) && (ib % 3 === 0));
-      // Grout seam lines between individual china-mosaic diamond slabs
       const isGrout = edgeDist < 0.018;
 
       const ha = ((ia % N) + N) % N;
       const hb = ((ib % N) + N) % N;
       const tileTint = (hash2D(ha, hb, 881) - 0.5) * 10;
-      // Fine terrazzo / china-mosaic aggregate chips
       const chipHash = hash2D(x >> 1, y >> 1, 947);
       const fine = hash2D(x, y, 619);
 
@@ -491,7 +628,6 @@ function makeDiamondMosaicSet(size = 1024, anisotropy = 8) {
         rough = 228;
         h = 0.22;
       } else if (isBorderStrip || isJewel) {
-        // Warm glazed terracotta-red diamond strip matching Photo 3 foreground!
         const tChip = chipHash > 0.90 ? 18 : (chipHash < 0.08 ? -16 : 0);
         R = 168 + tileTint * 0.7 + tChip;
         G = 86 + tileTint * 0.4 + tChip * 0.6;
@@ -499,17 +635,15 @@ function makeDiamondMosaicSet(size = 1024, anisotropy = 8) {
         rough = 86 + (fine - 0.5) * 20;
         h = 0.76 + (fine - 0.5) * 0.04;
       } else {
-        // Bright creamy-white glazed china-mosaic / terrazzo field with mineral chips
         const subEdge = Math.min((fa * 2) % 1, 1 - ((fa * 2) % 1), (fb * 2) % 1, 1 - ((fb * 2) % 1));
         const subSeam = subEdge < 0.018 ? 14 : 0;
         let chipR = 0, chipG = 0, chipB = 0;
-        if (chipHash > 0.93) { chipR = -22; chipG = -26; chipB = -30; } // dark speckle chip
-        else if (chipHash < 0.06) { chipR = -8; chipG = -18; chipB = -28; } // warm beige chip
+        if (chipHash > 0.93) { chipR = -22; chipG = -26; chipB = -30; }
+        else if (chipHash < 0.06) { chipR = -8; chipG = -18; chipB = -28; }
 
         R = 236 + tileTint + chipR - subSeam + (fine - 0.5) * 6;
         G = 231 + tileTint * 0.95 + chipG - subSeam + (fine - 0.5) * 6;
         B = 221 + tileTint * 0.85 + chipB - subSeam + (fine - 0.5) * 6;
-        // Glossy sun-baked china mosaic glaze (smooth low roughness)
         rough = subSeam > 0 ? 195 : (54 + (fine - 0.5) * 18);
         h = subSeam > 0 ? 0.52 : (0.82 + (fine - 0.5) * 0.05);
       }
@@ -541,10 +675,10 @@ function makeDiamondMosaicSet(size = 1024, anisotropy = 8) {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Photo 2 & 7 Grey Interlocking Concrete Zigzag Pavers (Parking / Aprons)   */
+/*  Grey Interlocking Concrete Zigzag Pavers (Parking / Rear Aprons)          */
 /* -------------------------------------------------------------------------- */
 
-function makeInterlockPaverSet(size = 1024, anisotropy = 8) {
+function makeInterlockPaverSet(size = 512, anisotropy = 8) {
   const cCanvas = document.createElement('canvas');
   cCanvas.width = size;
   cCanvas.height = size;
@@ -558,39 +692,34 @@ function makeInterlockPaverSet(size = 1024, anisotropy = 8) {
   const rImg = rCtx.createImageData(size, size);
 
   const height = new Float32Array(size * size);
-
-  // Seamless periodic interlocking zigzag uni-pavers (8 wide x 16 tall courses)
   const cols = 8;
   const rows = 16;
+  const pxScale = size / 1024;
 
   for (let y = 0; y < size; y++) {
     const v = y / size;
     for (let x = 0; x < size; x++) {
       const u = x / size;
-
-      // Exact periodic zigzag wave creating authentic interlocking uni-paver geometry
       const zAmp = 0.018;
-      const zigV = Math.abs(((u * cols * 2) % 2) - 1) * 2 - 1; // triangle wave [-1..1]
+      const zigV = Math.abs(((u * cols * 2) % 2) - 1) * 2 - 1;
       const rvPos = (v + zigV * zAmp + 1) % 1;
 
       const row = Math.floor(rvPos * rows);
       const fy = rvPos * rows - row;
-
-      // Alternating half-brick course shift for strong interlocking layout
       const shiftU = (row % 2) * 0.5;
       const cuPos = (u * cols + shiftU) % cols;
       const col = Math.floor(cuPos);
       const fx = cuPos - col;
 
-      // Distance to nearest paver boundary (both horizontal zigzag & vertical joint)
       const distY = Math.min(fy, 1 - fy) * (size / rows);
       const distX = Math.min(fx, 1 - fx) * (size / cols);
       const minD = Math.min(distX, distY);
 
-      const isJoint = minD < 2.6;
-      const isChamfer = !isJoint && minD < 6.8;
+      const jw = 2.6 * pxScale;
+      const cw = 6.8 * pxScale;
+      const isJoint = minD < jw;
+      const isChamfer = !isJoint && minD < cw;
 
-      // Multi-tone cool-warm concrete grey variation (occasional dusty tan paver!)
       const hBlock = hash2D(col, row, 1201);
       const tint = (hBlock - 0.5) * 28;
       const warmTint = hash2D(col, row, 1453) > 0.78 ? 8 : 0;
@@ -599,20 +728,18 @@ function makeInterlockPaverSet(size = 1024, anisotropy = 8) {
 
       let R, G, B, rough, h;
       if (isJoint) {
-        // Dark compacted sandy silt between interlocking blocks
         R = 82 + agg * 0.5;
         G = 80 + agg * 0.5;
         B = 74 + agg * 0.4;
         rough = 242;
         h = 0.14;
       } else {
-        const bevelDark = isChamfer ? (1 - (minD - 2.6) / 4.2) * 26 : 0;
+        const bevelDark = isChamfer ? (1 - (minD - jw) / (cw - jw)) * 26 : 0;
         R = 136 + tint + warmTint + agg + wear - bevelDark;
         G = 138 + tint + warmTint * 0.5 + agg + wear - bevelDark;
         B = 140 + tint - warmTint * 0.3 + agg + wear - bevelDark;
-        // Matte exterior concrete pavers (0.78 .. 0.94)
         rough = 204 + (agg * 0.7) + (isChamfer ? 22 : 0);
-        h = isChamfer ? 0.44 + ((minD - 2.6) / 4.2) * 0.34 : 0.78 + (agg / 160);
+        h = isChamfer ? 0.44 + ((minD - jw) / (cw - jw)) * 0.34 : 0.78 + (agg / 160);
       }
 
       const i = (y * size + x) * 4;
@@ -642,7 +769,7 @@ function makeInterlockPaverSet(size = 1024, anisotropy = 8) {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Lush Multi-Tone Parterre Garden Grass PBR Generator                       */
+/*  Lush Multi-Scale Parterre Garden Grass PBR Generator                      */
 /* -------------------------------------------------------------------------- */
 
 function makeLawnSet(size = 512, anisotropy = 8) {
@@ -660,39 +787,910 @@ function makeLawnSet(size = 512, anisotropy = 8) {
 
   const height = new Float32Array(size * size);
 
+  // Base soil-turf mottling + multi-tone manicured mower striping
   for (let y = 0; y < size; y++) {
     const v = y / size;
     for (let x = 0; x < size; x++) {
       const u = x / size;
-      const macro = fbm(u, v, 8, 4, 307);
-      const clump = fbm(u, v, 24, 3, 521);
-      const blade = hash2D(x, y, 809);
-      // Subtle manicured temple-lawn mower striping
+      const macro = fbm(u, v, 6, 4, 307);
+      const clump = fbm(u, v, 20, 3, 521);
+      const micro = hash2D(x, y, 809);
       const stripe = Math.sin(u * Math.PI * 8) * 0.055;
       const i = (y * size + x) * 4;
-      img.data[i] = clampByte((58 + macro * 34 + clump * 16 + blade * 16) * (1 + stripe));
-      img.data[i + 1] = clampByte((118 + macro * 44 + clump * 18 + blade * 20) * (1 + stripe));
-      img.data[i + 2] = clampByte((44 + macro * 18 + clump * 8 + blade * 10) * (1 + stripe * 0.6));
+      img.data[i] = clampByte((52 + macro * 30 + clump * 16 + micro * 12) * (1 + stripe));
+      img.data[i + 1] = clampByte((108 + macro * 42 + clump * 22 + micro * 16) * (1 + stripe));
+      img.data[i + 2] = clampByte((36 + macro * 16 + clump * 8 + micro * 8) * (1 + stripe * 0.6));
       img.data[i + 3] = 255;
 
-      const rv = clampByte((0.84 + (1 - clump) * 0.10 - blade * 0.08) * 255);
+      const rv = clampByte((0.86 + (1 - clump) * 0.09 - micro * 0.06) * 255);
       rImg.data[i] = rv;
       rImg.data[i + 1] = rv;
       rImg.data[i + 2] = rv;
       rImg.data[i + 3] = 255;
 
-      height[y * size + x] = Math.max(0, Math.min(1, 0.35 + clump * 0.38 + blade * 0.25));
+      height[y * size + x] = Math.max(0, Math.min(1, 0.25 + clump * 0.26 + micro * 0.14));
     }
   }
   ctx.putImageData(img, 0, 0);
   rCtx.putImageData(rImg, 0, 0);
 
+  // Layer crisp multi-scale grass blades seamlessly (wrapping across edges)
+  const bladeCanvas = document.createElement('canvas');
+  bladeCanvas.width = size;
+  bladeCanvas.height = size;
+  const bCtx = bladeCanvas.getContext('2d');
+  bCtx.fillStyle = '#555555';
+  bCtx.fillRect(0, 0, size, size);
+
+  const bladeCount = 2800;
+  for (let b = 0; b < bladeCount; b++) {
+    const bx = hash2D(b, 1, 919) * size;
+    const by = hash2D(b, 2, 919) * size;
+    const angle = hash2D(b, 3, 919) * Math.PI * 2;
+    const len = 4 + hash2D(b, 4, 919) * 10;
+    const curve = (hash2D(b, 5, 919) - 0.5) * 4;
+    const tone = hash2D(b, 6, 919);
+    const width = 0.8 + hash2D(b, 7, 919) * 1.1;
+
+    const ex = Math.cos(angle) * len;
+    const ey = Math.sin(angle) * len;
+    const cxOff = ex * 0.5 - Math.sin(angle) * curve;
+    const cyOff = ey * 0.5 + Math.cos(angle) * curve;
+
+    const rCol = clampByte(58 + tone * 58);
+    const gCol = clampByte(118 + tone * 68);
+    const bCol = clampByte(36 + tone * 30);
+    const hVal = clampByte(130 + tone * 120);
+    const rVal = clampByte(208 - tone * 46);
+
+    // Draw wrapped copies when near borders for seamless tiling
+    for (const ox of [-size, 0, size]) {
+      const px = bx + ox;
+      if (px < -18 || px > size + 18) continue;
+      for (const oy of [-size, 0, size]) {
+        const py = by + oy;
+        if (py < -18 || py > size + 18) continue;
+
+        ctx.strokeStyle = `rgba(${rCol},${gCol},${bCol},0.72)`;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.quadraticCurveTo(px + cxOff, py + cyOff, px + ex, py + ey);
+        ctx.stroke();
+
+        bCtx.strokeStyle = `rgb(${hVal},${hVal},${hVal})`;
+        bCtx.lineWidth = width + 0.3;
+        bCtx.beginPath();
+        bCtx.moveTo(px, py);
+        bCtx.quadraticCurveTo(px + cxOff, py + cyOff, px + ex, py + ey);
+        bCtx.stroke();
+
+        rCtx.strokeStyle = `rgba(${rVal},${rVal},${rVal},0.55)`;
+        rCtx.lineWidth = width;
+        rCtx.beginPath();
+        rCtx.moveTo(px, py);
+        rCtx.quadraticCurveTo(px + cxOff, py + cyOff, px + ex, py + ey);
+        rCtx.stroke();
+      }
+    }
+  }
+
+  // Merge crisp blade relief back into floating-point height field for Sobel normalMap
+  const bImg = bCtx.getImageData(0, 0, size, size).data;
+  for (let i = 0; i < size * size; i++) {
+    const bh = bImg[i * 4] / 255;
+    height[i] = Math.max(0, Math.min(1, height[i] * 0.45 + bh * 0.55));
+  }
+
   return {
     map: wrapTex(cCanvas, 12, 12, true, anisotropy),
     roughnessMap: wrapTex(rCanvas, 12, 12, false, anisotropy),
-    normalMap: wrapTex(heightToNormalCanvas(height, size, 1.9), 12, 12, false, anisotropy),
+    normalMap: wrapTex(heightToNormalCanvas(height, size, 2.5), 12, 12, false, anisotropy),
     bumpMap: wrapTex(heightToBumpCanvas(height, size), 12, 12, false, anisotropy),
   };
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Micro-Brushed 24k Gold PBR (Nilkanth Varni Murti)                         */
+/* -------------------------------------------------------------------------- */
+
+function makeBrushedGoldSet(size = 512, anisotropy = 8) {
+  const cCanvas = document.createElement('canvas');
+  cCanvas.width = size;
+  cCanvas.height = size;
+  const cCtx = cCanvas.getContext('2d');
+  const cImg = cCtx.createImageData(size, size);
+
+  const rCanvas = document.createElement('canvas');
+  rCanvas.width = size;
+  rCanvas.height = size;
+  const rCtx = rCanvas.getContext('2d');
+  const rImg = rCtx.createImageData(size, size);
+
+  const height = new Float32Array(size * size);
+
+  for (let y = 0; y < size; y++) {
+    const v = y / size;
+    const rowStreak = (hash2D(0, y, 2203) - 0.5) * 0.35;
+    for (let x = 0; x < size; x++) {
+      const u = x / size;
+      // Stretched horizontal directional micro-brushing
+      const streak = valueNoise(u * 4, v * 128, 128, 2207) * 0.5
+        + valueNoise(u * 8, v * 256, 256, 2213) * 0.35
+        + (hash2D(x >> 2, y, 2221) - 0.5) * 0.15;
+      const micro = fbm(u, v, 8, 3, 2237);
+      const h = Math.max(0, Math.min(1, 0.5 + (streak - 0.45) * 0.38 + rowStreak * 0.25 + (micro - 0.5) * 0.12));
+      height[y * size + x] = h;
+
+      // Gleaming warm temple gold (#dfB243 -> #f2cc64)
+      const glint = (h - 0.5) * 26;
+      const i = (y * size + x) * 4;
+      cImg.data[i] = clampByte(226 + glint);
+      cImg.data[i + 1] = clampByte(181 + glint * 0.92);
+      cImg.data[i + 2] = clampByte(72 + glint * 0.55);
+      cImg.data[i + 3] = 255;
+
+      // Satin-mirror gold roughness calibrated for sunlit outdoor shimmer (0.14..0.32)
+      const rv = clampByte((0.20 + (0.5 - h) * 0.18 + (1 - micro) * 0.05) * 255);
+      rImg.data[i] = rv;
+      rImg.data[i + 1] = rv;
+      rImg.data[i + 2] = rv;
+      rImg.data[i + 3] = 255;
+    }
+  }
+  cCtx.putImageData(cImg, 0, 0);
+  rCtx.putImageData(rImg, 0, 0);
+
+  return {
+    map: wrapTex(cCanvas, 2, 2, true, anisotropy),
+    roughnessMap: wrapTex(rCanvas, 2, 2, false, anisotropy),
+    normalMap: wrapTex(heightToNormalCanvas(height, size, 1.15), 2, 2, false, anisotropy),
+    bumpMap: wrapTex(heightToBumpCanvas(height, size), 2, 2, false, anisotropy),
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Fibrous Ringed Neem / Palm Bark PBR                                       */
+/* -------------------------------------------------------------------------- */
+
+function makeBarkSet(size = 512, anisotropy = 8) {
+  const cCanvas = document.createElement('canvas');
+  cCanvas.width = size;
+  cCanvas.height = size;
+  const cCtx = cCanvas.getContext('2d');
+  const cImg = cCtx.createImageData(size, size);
+
+  const rCanvas = document.createElement('canvas');
+  rCanvas.width = size;
+  rCanvas.height = size;
+  const rCtx = rCanvas.getContext('2d');
+  const rImg = rCtx.createImageData(size, size);
+
+  const height = new Float32Array(size * size);
+
+  for (let y = 0; y < size; y++) {
+    const v = y / size;
+    for (let x = 0; x < size; x++) {
+      const u = x / size;
+      // Vertical fibrous bark ridges
+      const warp = fbm(u, v, 4, 3, 3001) * 0.18;
+      const fiber = fbm((u + warp) % 1, v * 0.5, 16, 4, 3019);
+      const deepFurrow = Math.pow(Math.max(0, 1 - Math.abs(Math.sin(((u * 14) + warp * 8) * Math.PI))), 4);
+
+      // Horizontal annular leaf-scar rings characteristic of royal palms
+      const ringWave = Math.sin((v * 18 + fbm(u, v, 4, 2, 3037) * 0.9) * Math.PI * 2);
+      const ringRidge = smoothstep(0.55, 0.95, ringWave);
+      const ringCrease = smoothstep(0.45, 0.15, ringWave) * (ringWave > 0 ? 1 : 0);
+
+      const grain = (hash2D(x, y, 3049) - 0.5) * 0.08;
+      const h = Math.max(0, Math.min(1,
+        0.52 + fiber * 0.24 - deepFurrow * 0.28 + ringRidge * 0.20 - ringCrease * 0.14 + grain,
+      ));
+      height[y * size + x] = h;
+
+      // Natural Bhavnagar palm/neem warm grey-brown bark
+      const shade = 0.62 + h * 0.56 - deepFurrow * 0.18;
+      const ringGrey = ringRidge * 18;
+      const i = (y * size + x) * 4;
+      cImg.data[i] = clampByte((118 + ringGrey) * shade);
+      cImg.data[i + 1] = clampByte((98 + ringGrey * 0.95) * shade);
+      cImg.data[i + 2] = clampByte((79 + ringGrey * 0.90) * shade);
+      cImg.data[i + 3] = 255;
+
+      const rv = clampByte((0.82 + deepFurrow * 0.12 - ringRidge * 0.08 + grain * 0.4) * 255);
+      rImg.data[i] = rv;
+      rImg.data[i + 1] = rv;
+      rImg.data[i + 2] = rv;
+      rImg.data[i + 3] = 255;
+    }
+  }
+  cCtx.putImageData(cImg, 0, 0);
+  rCtx.putImageData(rImg, 0, 0);
+
+  return {
+    map: wrapTex(cCanvas, 1, 3, true, anisotropy),
+    roughnessMap: wrapTex(rCanvas, 1, 3, false, anisotropy),
+    normalMap: wrapTex(heightToNormalCanvas(height, size, 3.4), 1, 3, false, anisotropy),
+    bumpMap: wrapTex(heightToBumpCanvas(height, size), 1, 3, false, anisotropy),
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Bhavnagar Residential Apartment Tower Facades (Grey & Peach, n4s8oo.jpg)  */
+/* -------------------------------------------------------------------------- */
+
+function makeApartmentFacadeSet(size = 512, variant = 'grey', anisotropy = 8) {
+  const isPeach = variant === 'peach';
+  const baseRGB = isPeach ? [210, 165, 134] : [152, 164, 176];
+  const trimRGB = isPeach ? [232, 206, 186] : [192, 200, 208];
+  const shadowRGB = isPeach ? [146, 108, 84] : [102, 112, 122];
+  const seed = isPeach ? 4211 : 4111;
+
+  const cCanvas = document.createElement('canvas');
+  cCanvas.width = size;
+  cCanvas.height = size;
+  const ctx = cCanvas.getContext('2d');
+
+  const rCanvas = document.createElement('canvas');
+  rCanvas.width = size;
+  rCanvas.height = size;
+  const rCtx = rCanvas.getContext('2d');
+
+  const hCanvas = document.createElement('canvas');
+  hCanvas.width = size;
+  hCanvas.height = size;
+  const hCtx = hCanvas.getContext('2d');
+
+  // Stucco wall base
+  ctx.fillStyle = `rgb(${baseRGB[0]},${baseRGB[1]},${baseRGB[2]})`;
+  ctx.fillRect(0, 0, size, size);
+  rCtx.fillStyle = 'rgb(218,218,218)';
+  rCtx.fillRect(0, 0, size, size);
+  hCtx.fillStyle = 'rgb(175,175,175)';
+  hCtx.fillRect(0, 0, size, size);
+
+  const floors = 8;
+  const bays = 6;
+  const fh = size / floors;
+  const bw = size / bays;
+
+  // Vertical stairwell recess column at bay index 2
+  const stairX = 2 * bw;
+  ctx.fillStyle = `rgb(${shadowRGB[0]},${shadowRGB[1]},${shadowRGB[2]})`;
+  ctx.fillRect(stairX + bw * 0.12, 0, bw * 0.76, size);
+  hCtx.fillStyle = 'rgb(122,122,122)';
+  hCtx.fillRect(stairX + bw * 0.12, 0, bw * 0.76, size);
+
+  // Subtle vertical architectural pilasters/seams
+  for (let b = 0; b <= bays; b++) {
+    const px = b * bw;
+    ctx.fillStyle = 'rgba(70,76,84,0.22)';
+    ctx.fillRect(px - 2, 0, 4, size);
+    ctx.fillStyle = `rgba(${trimRGB[0]},${trimRGB[1]},${trimRGB[2]},0.35)`;
+    ctx.fillRect(px + 2, 0, 2, size);
+  }
+
+  for (let f = 0; f < floors; f++) {
+    const fy = f * fh;
+
+    // Horizontal concrete slab / floor cornice ledge
+    ctx.fillStyle = `rgb(${trimRGB[0]},${trimRGB[1]},${trimRGB[2]})`;
+    ctx.fillRect(0, fy, size, fh * 0.12);
+    ctx.fillStyle = 'rgba(55,60,68,0.26)';
+    ctx.fillRect(0, fy + fh * 0.12, size, fh * 0.06);
+    hCtx.fillStyle = 'rgb(225,225,225)';
+    hCtx.fillRect(0, fy, size, fh * 0.12);
+    hCtx.fillStyle = 'rgb(120,120,120)';
+    hCtx.fillRect(0, fy + fh * 0.12, size, fh * 0.05);
+
+    for (let b = 0; b < bays; b++) {
+      const bx = b * bw;
+      if (b === 2) {
+        // Tall frosted stairwell slit window
+        const wx = bx + bw * 0.34;
+        const wy = fy + fh * 0.24;
+        const ww = bw * 0.32;
+        const wh = fh * 0.56;
+        ctx.fillStyle = 'rgb(46,56,68)';
+        ctx.fillRect(wx, wy, ww, wh);
+        ctx.fillStyle = 'rgba(155,178,196,0.32)';
+        ctx.fillRect(wx + 2, wy + 2, ww - 4, wh * 0.45);
+        rCtx.fillStyle = 'rgb(88,88,88)';
+        rCtx.fillRect(wx, wy, ww, wh);
+        hCtx.fillStyle = 'rgb(82,82,82)';
+        hCtx.fillRect(wx, wy, ww, wh);
+        continue;
+      }
+
+      // Alternating window vs recessed balcony bay matching Bhavnagar apartments
+      const isBalcony = (b === 1 || b === 4);
+      const wx = bx + bw * 0.16;
+      const wy = fy + fh * 0.27;
+      const ww = bw * 0.68;
+      const wh = fh * 0.48;
+
+      if (isBalcony) {
+        // Deep shaded balcony cavity
+        ctx.fillStyle = 'rgb(52,58,66)';
+        ctx.fillRect(bx + bw * 0.08, fy + fh * 0.18, bw * 0.84, fh * 0.66);
+        hCtx.fillStyle = 'rgb(70,70,70)';
+        hCtx.fillRect(bx + bw * 0.08, fy + fh * 0.18, bw * 0.84, fh * 0.66);
+
+        // Inner balcony sliding door glass
+        const lit = hash2D(b, f, seed + 17) > 0.72;
+        ctx.fillStyle = lit ? 'rgb(84,78,66)' : 'rgb(30,38,48)';
+        ctx.fillRect(bx + bw * 0.22, fy + fh * 0.26, bw * 0.56, fh * 0.44);
+        rCtx.fillStyle = 'rgb(62,62,62)';
+        rCtx.fillRect(bx + bw * 0.22, fy + fh * 0.26, bw * 0.56, fh * 0.44);
+
+        // Projecting lower balcony parapet railing & concrete slab edge
+        ctx.fillStyle = `rgb(${trimRGB[0]},${trimRGB[1]},${trimRGB[2]})`;
+        ctx.fillRect(bx + bw * 0.05, fy + fh * 0.66, bw * 0.90, fh * 0.20);
+        ctx.fillStyle = 'rgba(42,46,52,0.45)';
+        ctx.fillRect(bx + bw * 0.08, fy + fh * 0.62, bw * 0.84, fh * 0.05);
+        hCtx.fillStyle = 'rgb(245,245,245)';
+        hCtx.fillRect(bx + bw * 0.05, fy + fh * 0.66, bw * 0.90, fh * 0.20);
+      } else {
+        // Recessed apartment window w/ off-white outer frame & vertical mullion
+        ctx.fillStyle = `rgb(${trimRGB[0]},${trimRGB[1]},${trimRGB[2]})`;
+        ctx.fillRect(wx - 2, wy - 2, ww + 4, wh + 4);
+        const lit = hash2D(b, f, seed + 31);
+        if (lit > 0.84) {
+          ctx.fillStyle = 'rgb(108,96,78)';
+        } else if (lit > 0.45) {
+          ctx.fillStyle = 'rgb(32,42,54)';
+        } else {
+          ctx.fillStyle = 'rgb(44,54,66)';
+        }
+        ctx.fillRect(wx, wy, ww, wh);
+        // Subtle sky tint reflection on upper pane
+        ctx.fillStyle = 'rgba(130,160,190,0.22)';
+        ctx.fillRect(wx + 2, wy + 2, ww - 4, wh * 0.35);
+        // Center mullion
+        ctx.fillStyle = `rgb(${trimRGB[0]},${trimRGB[1]},${trimRGB[2]})`;
+        ctx.fillRect(wx + ww * 0.48, wy, 2, wh);
+        // Sun-shade chajja / sill
+        ctx.fillStyle = `rgb(${shadowRGB[0]},${shadowRGB[1]},${shadowRGB[2]})`;
+        ctx.fillRect(wx - 3, wy - 5, ww + 6, 4);
+
+        rCtx.fillStyle = 'rgb(48,48,48)';
+        rCtx.fillRect(wx, wy, ww, wh);
+        hCtx.fillStyle = 'rgb(72,72,72)';
+        hCtx.fillRect(wx, wy, ww, wh);
+        hCtx.fillStyle = 'rgb(235,235,235)';
+        hCtx.fillRect(wx - 3, wy - 5, ww + 6, 4);
+
+        // Occasional compact exterior AC condenser ledge box beside window
+        if (hash2D(b, f, seed + 79) > 0.56) {
+          const acX = wx + ww - 14;
+          const acY = wy + wh + 3;
+          ctx.fillStyle = 'rgb(206,204,198)';
+          ctx.fillRect(acX, acY, 13, 9);
+          ctx.fillStyle = 'rgb(62,66,70)';
+          ctx.fillRect(acX + 2, acY + 2, 6, 5);
+          hCtx.fillStyle = 'rgb(248,248,248)';
+          hCtx.fillRect(acX, acY, 13, 9);
+        }
+      }
+    }
+  }
+
+  // Pixel pass: subtle stucco grain & weathering micro-variation
+  const cImg = ctx.getImageData(0, 0, size, size);
+  const hImg = hCtx.getImageData(0, 0, size, size);
+  const height = new Float32Array(size * size);
+
+  for (let y = 0; y < size; y++) {
+    const v = y / size;
+    for (let x = 0; x < size; x++) {
+      const u = x / size;
+      const stucco = (hash2D(x, y, seed + 503) - 0.5) * 10;
+      const patch = (fbm(u, v, 6, 3, seed + 617) - 0.5) * 14;
+      const i = (y * size + x) * 4;
+      cImg.data[i] = clampByte(cImg.data[i] + stucco * 0.65 + patch);
+      cImg.data[i + 1] = clampByte(cImg.data[i + 1] + stucco * 0.65 + patch * 0.95);
+      cImg.data[i + 2] = clampByte(cImg.data[i + 2] + stucco * 0.65 + patch * 0.9);
+
+      height[y * size + x] = Math.max(0, Math.min(1, hImg.data[i] / 255 + (stucco / 255) * 0.6));
+    }
+  }
+  ctx.putImageData(cImg, 0, 0);
+
+  return {
+    map: wrapTex(cCanvas, 1, 1, true, anisotropy),
+    roughnessMap: wrapTex(rCanvas, 1, 1, false, anisotropy),
+    normalMap: wrapTex(heightToNormalCanvas(height, size, 2.2), 1, 1, false, anisotropy),
+    bumpMap: wrapTex(heightToBumpCanvas(height, size), 1, 1, false, anisotropy),
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Modern Curtain-Wall Commercial Glass Office Facade (pt4ktx.jpg)           */
+/* -------------------------------------------------------------------------- */
+
+function makeCommercialGlassSet(size = 512, anisotropy = 8) {
+  const cCanvas = document.createElement('canvas');
+  cCanvas.width = size;
+  cCanvas.height = size;
+  const ctx = cCanvas.getContext('2d');
+
+  const rCanvas = document.createElement('canvas');
+  rCanvas.width = size;
+  rCanvas.height = size;
+  const rCtx = rCanvas.getContext('2d');
+
+  const height = new Float32Array(size * size);
+  height.fill(0.45);
+
+  const cols = 6;
+  const rows = 8;
+  const cw = size / cols;
+  const rh = size / rows;
+
+  // Crisp sky-reflection subtle vertical gradient across glass facade
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, size);
+  skyGrad.addColorStop(0.0, '#3a576d');
+  skyGrad.addColorStop(0.5, '#263a49');
+  skyGrad.addColorStop(1.0, '#1c2b36');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, size, size);
+
+  // Glossy glass base roughness
+  rCtx.fillStyle = 'rgb(28,28,28)';
+  rCtx.fillRect(0, 0, size, size);
+
+  for (let r = 0; r < rows; r++) {
+    const y0 = r * rh;
+    for (let c = 0; c < cols; c++) {
+      const x0 = c * cw;
+      const paneRand = hash2D(c, r, 5107);
+      const paneTint = (paneRand - 0.5) * 20;
+
+      // Reflective curtain-wall pane w/ subtle diagonal sky sheen
+      const g = ctx.createLinearGradient(x0, y0, x0 + cw, y0 + rh);
+      const topR = clampByte(56 + paneTint);
+      const topG = clampByte(88 + paneTint * 1.1);
+      const topB = clampByte(112 + paneTint * 1.25);
+      const botR = clampByte(24 + paneTint * 0.6);
+      const botG = clampByte(39 + paneTint * 0.7);
+      const botB = clampByte(52 + paneTint * 0.8);
+      g.addColorStop(0, `rgb(${topR},${topG},${topB})`);
+      g.addColorStop(0.55, `rgb(${botR},${botG},${botB})`);
+      g.addColorStop(1, `rgb(${clampByte(botR + 12)},${clampByte(botG + 18)},${clampByte(botB + 22)})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(x0 + 3, y0 + 3, cw - 6, rh - 14);
+
+      // Subtle interior horizontal blind / office ceiling strip on select panes
+      if (paneRand > 0.62) {
+        ctx.fillStyle = 'rgba(182, 200, 214, 0.20)';
+        ctx.fillRect(x0 + 5, y0 + 5, cw - 10, rh * 0.24);
+      }
+
+      // Slightly darker opaque floor spandrel glass band
+      ctx.fillStyle = `rgb(${clampByte(198 + paneTint * 0.4)},${clampByte(206 + paneTint * 0.4)},${clampByte(212 + paneTint * 0.4)})`;
+      ctx.fillRect(x0, y0 + rh - 12, cw, 12);
+      ctx.fillStyle = 'rgb(44,58,70)';
+      ctx.fillRect(x0 + 2, y0 + rh - 10, cw - 4, 8);
+
+      // Satin roughness on spandrel frame
+      rCtx.fillStyle = 'rgb(96,96,96)';
+      rCtx.fillRect(x0, y0 + rh - 12, cw, 12);
+      const glassR = clampByte(22 + paneRand * 18);
+      rCtx.fillStyle = `rgb(${glassR},${glassR},${glassR})`;
+      rCtx.fillRect(x0 + 3, y0 + 3, cw - 6, rh - 15);
+    }
+  }
+
+  // Crisp silver-white vertical & horizontal aluminum mullions
+  ctx.fillStyle = '#dde3e8';
+  rCtx.fillStyle = 'rgb(92,92,92)';
+  for (let c = 0; c <= cols; c++) {
+    const mx = Math.round(c * cw) - 2;
+    ctx.fillRect(mx, 0, 4, size);
+    rCtx.fillRect(mx, 0, 4, size);
+  }
+  for (let r = 0; r <= rows; r++) {
+    const my = Math.round(r * rh) - 2;
+    ctx.fillRect(0, my, size, 4);
+    rCtx.fillRect(0, my, size, 4);
+  }
+
+  // Height field for sharp mullion & spandrel bevel normals
+  for (let y = 0; y < size; y++) {
+    const ry = y % rh;
+    for (let x = 0; x < size; x++) {
+      const rx = x % cw;
+      const isVertMul = rx < 3 || rx > cw - 3;
+      const isHorzMul = ry < 3 || ry > rh - 3;
+      const isSpandrel = ry > rh - 12;
+      height[y * size + x] = (isVertMul || isHorzMul) ? 0.90 : (isSpandrel ? 0.72 : 0.42);
+    }
+  }
+
+  return {
+    map: wrapTex(cCanvas, 1, 1, true, anisotropy),
+    roughnessMap: wrapTex(rCanvas, 1, 1, false, anisotropy),
+    normalMap: wrapTex(heightToNormalCanvas(height, size, 2.0), 1, 1, false, anisotropy),
+    bumpMap: wrapTex(heightToBumpCanvas(height, size), 1, 1, false, anisotropy),
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Alpha-Cutout Feathered Pinnate Palm Frond Texture                         */
+/*  UV convention: base stem at bottom (y=size, v=0), tip at top (y=0, v=1)   */
+/* -------------------------------------------------------------------------- */
+
+function makePalmFrondAlphaSet(size = 512, anisotropy = 8) {
+  const cCanvas = document.createElement('canvas');
+  cCanvas.width = size;
+  cCanvas.height = size;
+  const ctx = cCanvas.getContext('2d');
+  ctx.clearRect(0, 0, size, size);
+
+  const rCanvas = document.createElement('canvas');
+  rCanvas.width = size;
+  rCanvas.height = size;
+  const rCtx = rCanvas.getContext('2d');
+  rCtx.fillStyle = 'rgb(165,165,165)';
+  rCtx.fillRect(0, 0, size, size);
+
+  const hCanvas = document.createElement('canvas');
+  hCanvas.width = size;
+  hCanvas.height = size;
+  const hCtx = hCanvas.getContext('2d');
+  hCtx.fillStyle = 'rgb(110,110,110)';
+  hCtx.fillRect(0, 0, size, size);
+
+  const cx = size * 0.5;
+  const baseY = size * 0.97;
+  const tipY = size * 0.03;
+  const spanY = baseY - tipY;
+
+  // Draw 28 pairs of slender tapered pinnate leaflets along central rachis
+  const pairs = 28;
+  for (let i = 0; i < pairs; i++) {
+    const t = i / (pairs - 1); // 0 = base, 1 = tip
+    const py = baseY - t * spanY * 0.94 - spanY * 0.04;
+
+    // Natural diamond-lanceolate palm frond envelope
+    const env = Math.sin(Math.pow(t, 0.72) * Math.PI);
+    const leafLen = size * (0.10 + env * 0.37) * (1.0 - t * 0.14);
+    const leafW = (5.2 + env * 5.8) * (1.0 - t * 0.42);
+
+    for (const side of [-1, 1]) {
+      const jitter = (hash2D(i, side + 2, 6113) - 0.5) * 0.09;
+      // Leaflets angle forward toward tip, more sweep near apex
+      const angle = side * (1.12 - t * 0.58 + jitter);
+      const len = leafLen * (0.90 + hash2D(i, side + 5, 6121) * 0.18);
+
+      const ex = cx + Math.sin(angle) * len;
+      const ey = py - Math.cos(angle) * len;
+      const midX = cx + Math.sin(angle * 0.92) * len * 0.52;
+      const midY = py - Math.cos(angle * 0.92) * len * 0.52;
+      const perpX = Math.cos(angle);
+      const perpY = Math.sin(angle);
+
+      // Warm-to-deep sunlit palm green gradient from base rachis to leaflet tip
+      const lg = ctx.createLinearGradient(cx, py, ex, ey);
+      const baseR = clampByte(48 + t * 24 + (hash2D(i, side + 8, 6131) - 0.5) * 14);
+      const baseG = clampByte(102 + t * 34 + (hash2D(i, side + 8, 6131) - 0.5) * 14);
+      const baseB = clampByte(32 + t * 14);
+      const tipR = clampByte(116 + t * 32);
+      const tipG = clampByte(162 + t * 28);
+      const tipB = clampByte(48 + t * 14);
+      lg.addColorStop(0.0, `rgb(${baseR},${baseG},${baseB})`);
+      lg.addColorStop(0.65, `rgb(${Math.round((baseR + tipR) * 0.5)},${Math.round((baseG + tipG) * 0.5)},${Math.round((baseB + tipB) * 0.5)})`);
+      lg.addColorStop(1.0, `rgb(${tipR},${tipG},${tipB})`);
+
+      ctx.fillStyle = lg;
+      ctx.beginPath();
+      ctx.moveTo(cx + side * 2, py + leafW * 0.25);
+      ctx.quadraticCurveTo(midX + perpX * leafW * 0.65, midY + perpY * leafW * 0.65, ex, ey);
+      ctx.quadraticCurveTo(midX - perpX * leafW * 0.45, midY - perpY * leafW * 0.45, cx + side * 2, py - leafW * 0.35);
+      ctx.closePath();
+      ctx.fill();
+
+      // Subtle central leaflet vein highlight
+      ctx.strokeStyle = 'rgba(176, 206, 98, 0.45)';
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      ctx.moveTo(cx + side * 2, py);
+      ctx.quadraticCurveTo(midX, midY, ex, ey);
+      ctx.stroke();
+
+      // Height & roughness imprint for leaflet ridge
+      hCtx.fillStyle = 'rgb(195,195,195)';
+      hCtx.beginPath();
+      hCtx.moveTo(cx + side * 2, py + leafW * 0.22);
+      hCtx.quadraticCurveTo(midX + perpX * leafW * 0.55, midY + perpY * leafW * 0.55, ex, ey);
+      hCtx.quadraticCurveTo(midX - perpX * leafW * 0.40, midY - perpY * leafW * 0.40, cx + side * 2, py - leafW * 0.30);
+      hCtx.closePath();
+      hCtx.fill();
+
+      rCtx.strokeStyle = 'rgb(120,120,120)';
+      rCtx.lineWidth = 1.6;
+      rCtx.beginPath();
+      rCtx.moveTo(cx + side * 2, py);
+      rCtx.quadraticCurveTo(midX, midY, ex, ey);
+      rCtx.stroke();
+    }
+  }
+
+  // Tapered central woody-olive rachis stem
+  const stemGrad = ctx.createLinearGradient(cx, baseY, cx, tipY);
+  stemGrad.addColorStop(0.0, '#72783e');
+  stemGrad.addColorStop(0.55, '#6d8a3c');
+  stemGrad.addColorStop(1.0, '#96b44a');
+  ctx.fillStyle = stemGrad;
+  ctx.beginPath();
+  ctx.moveTo(cx - 8, baseY);
+  ctx.lineTo(cx + 8, baseY);
+  ctx.lineTo(cx + 1.5, tipY);
+  ctx.lineTo(cx - 1.5, tipY);
+  ctx.closePath();
+  ctx.fill();
+
+  hCtx.fillStyle = 'rgb(242,242,242)';
+  hCtx.beginPath();
+  hCtx.moveTo(cx - 7, baseY);
+  hCtx.lineTo(cx + 7, baseY);
+  hCtx.lineTo(cx + 1.5, tipY);
+  hCtx.lineTo(cx - 1.5, tipY);
+  hCtx.closePath();
+  hCtx.fill();
+
+  const hData = hCtx.getImageData(0, 0, size, size).data;
+  const height = new Float32Array(size * size);
+  for (let i = 0; i < size * size; i++) height[i] = hData[i * 4] / 255;
+
+  return {
+    map: clampTex(cCanvas, true, anisotropy),
+    roughnessMap: clampTex(rCanvas, false, anisotropy),
+    normalMap: clampTex(heightToNormalCanvas(height, size, 2.1), false, anisotropy),
+    bumpMap: clampTex(heightToBumpCanvas(height, size), false, anisotropy),
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Alpha-Cutout Organic Twig Cluster (16 Overlapping Ficus / Neem Leaves)    */
+/*  Kept bright/neutral-green so InstancedMesh.setColorAt() tints cleanly!    */
+/* -------------------------------------------------------------------------- */
+
+function makeLeafClusterAlphaSet(size = 512, anisotropy = 8) {
+  const cCanvas = document.createElement('canvas');
+  cCanvas.width = size;
+  cCanvas.height = size;
+  const ctx = cCanvas.getContext('2d');
+  ctx.clearRect(0, 0, size, size);
+
+  const rCanvas = document.createElement('canvas');
+  rCanvas.width = size;
+  rCanvas.height = size;
+  const rCtx = rCanvas.getContext('2d');
+  rCtx.fillStyle = 'rgb(155,155,155)';
+  rCtx.fillRect(0, 0, size, size);
+
+  const hCanvas = document.createElement('canvas');
+  hCanvas.width = size;
+  hCanvas.height = size;
+  const hCtx = hCanvas.getContext('2d');
+  hCtx.fillStyle = 'rgb(96,96,96)';
+  hCtx.fillRect(0, 0, size, size);
+
+  const cx = size * 0.5;
+  const cy = size * 0.52;
+
+  // Fine dark woody branching twigs radiating from base-center
+  const twigs = [
+    [cx, size * 0.86, cx, cy * 0.90, 5.5],
+    [cx, size * 0.68, cx - size * 0.24, cy * 0.78, 3.2],
+    [cx, size * 0.66, cx + size * 0.25, cy * 0.80, 3.2],
+    [cx, size * 0.50, cx - size * 0.20, size * 0.26, 2.5],
+    [cx, size * 0.50, cx + size * 0.22, size * 0.28, 2.5],
+  ];
+  ctx.strokeStyle = '#5e4c36';
+  ctx.lineCap = 'round';
+  for (const [x1, y1, x2, y2, lw] of twigs) {
+    ctx.lineWidth = lw;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+
+  // 16 overlapping oval/acuminate ficus/neem leaves arranged organically
+  const leafSpecs = [
+    // [xNorm, yNorm, angleRad, lenPx, widPx, shade (0=deep inner, 1=sunlit tip)]
+    [0.50, 0.72, -0.40, 108, 52, 0.25],
+    [0.52, 0.70, 0.50, 104, 50, 0.30],
+    [0.34, 0.64, -1.25, 114, 54, 0.38],
+    [0.66, 0.64, 1.20, 112, 54, 0.40],
+    [0.24, 0.50, -1.65, 116, 56, 0.55],
+    [0.76, 0.50, 1.62, 114, 56, 0.58],
+    [0.38, 0.50, -0.68, 122, 60, 0.52],
+    [0.62, 0.49, 0.66, 120, 58, 0.56],
+    [0.50, 0.48, -0.05, 118, 60, 0.62],
+    [0.27, 0.35, -1.10, 112, 54, 0.72],
+    [0.73, 0.35, 1.12, 110, 52, 0.74],
+    [0.39, 0.31, -0.58, 118, 56, 0.78],
+    [0.61, 0.32, 0.56, 116, 56, 0.80],
+    [0.50, 0.27, -0.14, 118, 54, 0.88],
+    [0.44, 0.20, -0.35, 96, 46, 0.94],
+    [0.57, 0.21, 0.34, 98, 46, 0.96],
+  ];
+
+  for (let idx = 0; idx < leafSpecs.length; idx++) {
+    const [xn, yn, ang, len, wid, sh] = leafSpecs[idx];
+    const px = xn * size;
+    const py = yn * size;
+    const j = (hash2D(idx, 13, 7103) - 0.5) * 0.08;
+    const s = Math.max(0.15, Math.min(1.0, sh + j));
+
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(ang);
+
+    // Subtle soft drop shadow onto leaves beneath for realistic cluster depth
+    ctx.fillStyle = 'rgba(18, 34, 12, 0.22)';
+    ctx.beginPath();
+    ctx.moveTo(0, 6);
+    ctx.bezierCurveTo(-wid * 0.65, -len * 0.22, -wid * 0.48, -len * 0.74, 0, -len + 4);
+    ctx.bezierCurveTo(wid * 0.48, -len * 0.74, wid * 0.65, -len * 0.22, 0, 6);
+    ctx.fill();
+
+    // Clean bright botanical gradient (works seamlessly with instanceColor modulation)
+    const lg = ctx.createLinearGradient(0, 0, 0, -len);
+    const r0 = clampByte(118 + s * 46);
+    const g0 = clampByte(158 + s * 42);
+    const b0 = clampByte(96 + s * 28);
+    const r1 = clampByte(158 + s * 56);
+    const g1 = clampByte(198 + s * 44);
+    const b1 = clampByte(106 + s * 32);
+    lg.addColorStop(0.0, `rgb(${r0},${g0},${b0})`);
+    lg.addColorStop(0.68, `rgb(${Math.round((r0 + r1) * 0.5)},${Math.round((g0 + g1) * 0.5)},${Math.round((b0 + b1) * 0.5)})`);
+    lg.addColorStop(1.0, `rgb(${r1},${g1},${b1})`);
+
+    ctx.fillStyle = lg;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(-wid * 0.62, -len * 0.24, -wid * 0.46, -len * 0.78, 0, -len);
+    ctx.bezierCurveTo(wid * 0.46, -len * 0.78, wid * 0.62, -len * 0.24, 0, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    // Crisp midrib vein + delicate lateral secondary veins
+    ctx.strokeStyle = 'rgba(218, 236, 174, 0.68)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, -len * 0.90);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(200, 224, 152, 0.42)';
+    ctx.lineWidth = 1.0;
+    for (let k = 1; k <= 4; k++) {
+      const vy = -len * (k * 0.19);
+      const vw = wid * (0.42 - k * 0.055);
+      ctx.beginPath();
+      ctx.moveTo(0, vy);
+      ctx.lineTo(-vw, vy - len * 0.09);
+      ctx.moveTo(0, vy);
+      ctx.lineTo(vw, vy - len * 0.09);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Relief height & gloss roughness imprint
+    hCtx.save();
+    hCtx.translate(px, py);
+    hCtx.rotate(ang);
+    hCtx.fillStyle = `rgb(${clampByte(145 + s * 95)},${clampByte(145 + s * 95)},${clampByte(145 + s * 95)})`;
+    hCtx.beginPath();
+    hCtx.moveTo(0, 0);
+    hCtx.bezierCurveTo(-wid * 0.62, -len * 0.24, -wid * 0.46, -len * 0.78, 0, -len);
+    hCtx.bezierCurveTo(wid * 0.46, -len * 0.78, wid * 0.62, -len * 0.24, 0, 0);
+    hCtx.closePath();
+    hCtx.fill();
+    hCtx.restore();
+
+    rCtx.save();
+    rCtx.translate(px, py);
+    rCtx.rotate(ang);
+    const rv = clampByte(152 - s * 36);
+    rCtx.fillStyle = `rgb(${rv},${rv},${rv})`;
+    rCtx.beginPath();
+    rCtx.moveTo(0, 0);
+    rCtx.bezierCurveTo(-wid * 0.62, -len * 0.24, -wid * 0.46, -len * 0.78, 0, -len);
+    rCtx.bezierCurveTo(wid * 0.46, -len * 0.78, wid * 0.62, -len * 0.24, 0, 0);
+    rCtx.closePath();
+    rCtx.fill();
+    rCtx.restore();
+  }
+
+  const hData = hCtx.getImageData(0, 0, size, size).data;
+  const height = new Float32Array(size * size);
+  for (let i = 0; i < size * size; i++) height[i] = hData[i * 4] / 255;
+
+  return {
+    map: clampTex(cCanvas, true, anisotropy),
+    roughnessMap: clampTex(rCanvas, false, anisotropy),
+    normalMap: clampTex(heightToNormalCanvas(height, size, 1.9), false, anisotropy),
+    bumpMap: clampTex(heightToBumpCanvas(height, size), false, anisotropy),
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Optional Sandstone World-Space Layering Shader Hook                       */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Safely enhances any MeshStandardMaterial / MeshPhysicalMaterial with subtle:
+ *  - Ground-contact ambient occlusion darkening near base elevations (y < 3.5)
+ *  - Soft upward-normal warm sunlit dust lift on horizontal stone ledges
+ *
+ * Safe with or without vertexColors, shadows, envMaps, batching, or InstancedMesh.
+ */
+export function applySandstoneLayering(material) {
+  if (!material || material.userData?.__aksharSandstoneLayered) return material;
+  material.userData = material.userData || {};
+  material.userData.__aksharSandstoneLayered = true;
+
+  const prevCacheKey = typeof material.customProgramCacheKey === 'function'
+    ? material.customProgramCacheKey.bind(material)
+    : () => '';
+  const prevOnBeforeCompile = typeof material.onBeforeCompile === 'function'
+    ? material.onBeforeCompile.bind(material)
+    : null;
+
+  material.customProgramCacheKey = () => `${prevCacheKey()}|aksharwadi-sandstone-layering-v1`;
+  material.onBeforeCompile = (shader, renderer) => {
+    if (prevOnBeforeCompile) prevOnBeforeCompile(shader, renderer);
+
+    // Vertex: pass world-space position & normal unconditionally (safe w/ or w/o envMap/shadows)
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <common>',
+      `#include <common>
+varying vec3 vAksharWorldPos;
+varying vec3 vAksharWorldNormal;`,
+    );
+
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <project_vertex>',
+      `#include <project_vertex>
+vec4 aksharLocalPos = vec4( transformed, 1.0 );
+vec3 aksharLocalNorm = objectNormal;
+#ifdef USE_BATCHING
+  aksharLocalPos = batchingMatrix * aksharLocalPos;
+  aksharLocalNorm = mat3( batchingMatrix ) * aksharLocalNorm;
+#endif
+#ifdef USE_INSTANCING
+  aksharLocalPos = instanceMatrix * aksharLocalPos;
+  aksharLocalNorm = mat3( instanceMatrix ) * aksharLocalNorm;
+#endif
+vAksharWorldPos = ( modelMatrix * aksharLocalPos ).xyz;
+vAksharWorldNormal = normalize( mat3( modelMatrix ) * aksharLocalNorm );`,
+    );
+
+    // Fragment: clean ground-contact AO (y < 3.5) + soft upward warm sunlit dust lift
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <common>',
+      `#include <common>
+varying vec3 vAksharWorldPos;
+varying vec3 vAksharWorldNormal;`,
+    );
+
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <color_fragment>',
+      `#include <color_fragment>
+float aksharBaseAO = mix( 0.80, 1.0, smoothstep( 0.45, 3.50, vAksharWorldPos.y ) );
+float aksharUpLift = smoothstep( 0.25, 0.92, vAksharWorldNormal.y ) * smoothstep( 0.90, 5.50, vAksharWorldPos.y );
+diffuseColor.rgb *= aksharBaseAO;
+diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 1.07, 1.05, 1.00 ) + vec3( 0.028, 0.024, 0.016 ), aksharUpLift * 0.42 );`,
+    );
+  };
+
+  material.needsUpdate = true;
+  return material;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -704,16 +1702,23 @@ export function getPBRTextures(anisotropy = 8) {
   if (cached) return cached;
   const walkwayPattern = makeWalkwayPatternSet(1024, anisotropy);
   cached = {
-    sandstoneOchre: makeSandstoneSet(512, 'ochre', anisotropy),
-    sandstonePink: makeSandstoneSet(512, 'pink', anisotropy),
+    sandstoneOchre: makeSandstoneSet(1024, 'ochre', anisotropy),
+    sandstonePink: makeSandstoneSet(1024, 'pink', anisotropy),
     sandstoneDark: makeSandstoneSet(512, 'dark', anisotropy),
     sandstoneWarm: makeSandstoneSet(512, 'warm', anisotropy),
     marble: makeMarbleSet(512, anisotropy),
     walkwayPattern,
-    diamondMosaic: makeDiamondMosaicSet(1024, anisotropy),
-    interlockPaver: makeInterlockPaverSet(1024, anisotropy),
+    diamondMosaic: makeDiamondMosaicSet(512, anisotropy),
+    interlockPaver: makeInterlockPaverSet(512, anisotropy),
     pavers: walkwayPattern, // Backwards-compatible alias
     lawn: makeLawnSet(512, anisotropy),
+    brushedGold: makeBrushedGoldSet(512, anisotropy),
+    bark: makeBarkSet(512, anisotropy),
+    apartmentFacadeGrey: makeApartmentFacadeSet(512, 'grey', anisotropy),
+    apartmentFacadePeach: makeApartmentFacadeSet(512, 'peach', anisotropy),
+    commercialGlass: makeCommercialGlassSet(512, anisotropy),
+    palmFrondAlpha: makePalmFrondAlphaSet(512, anisotropy),
+    leafClusterAlpha: makeLeafClusterAlphaSet(512, anisotropy),
   };
   return cached;
 }
@@ -735,7 +1740,6 @@ export function createSkyEquirectangular(mood = 'sunset') {
 
   const grad = ctx.createLinearGradient(0, 0, 0, h);
   if (m === 'sunny') {
-    // Crisp clear Bhavnagar daylight coastal sky
     grad.addColorStop(0.00, '#1652a0');
     grad.addColorStop(0.24, '#3d82d1');
     grad.addColorStop(0.42, '#8ac0ee');
@@ -744,7 +1748,6 @@ export function createSkyEquirectangular(mood = 'sunset') {
     grad.addColorStop(0.75, '#b6a895');
     grad.addColorStop(1.00, '#6a6156');
   } else if (m === 'overcast') {
-    // Soft diffused silver-blue coastal overcast
     grad.addColorStop(0.00, '#6c7a89');
     grad.addColorStop(0.26, '#8f9ba7');
     grad.addColorStop(0.45, '#bcc4ca');
@@ -753,7 +1756,6 @@ export function createSkyEquirectangular(mood = 'sunset') {
     grad.addColorStop(0.78, '#6e6a64');
     grad.addColorStop(1.00, '#494642');
   } else if (m === 'twilight') {
-    // Deep serene blue-hour / Sandhya transition
     grad.addColorStop(0.00, '#091233');
     grad.addColorStop(0.24, '#1b2c60');
     grad.addColorStop(0.40, '#5a4678');
@@ -763,7 +1765,6 @@ export function createSkyEquirectangular(mood = 'sunset') {
     grad.addColorStop(0.76, '#1c1824');
     grad.addColorStop(1.00, '#0d0c12');
   } else if (m === 'night') {
-    // Clear starlit Sandhya Aarti sky
     grad.addColorStop(0.00, '#030612');
     grad.addColorStop(0.26, '#0a1430');
     grad.addColorStop(0.45, '#192242');
@@ -772,7 +1773,6 @@ export function createSkyEquirectangular(mood = 'sunset') {
     grad.addColorStop(0.78, '#0c0c13');
     grad.addColorStop(1.00, '#060609');
   } else {
-    // 'sunset' — rich golden-hour Saurashtra sky
     grad.addColorStop(0.00, '#183464');
     grad.addColorStop(0.22, '#435d8d');
     grad.addColorStop(0.39, '#c77a5c');
@@ -805,7 +1805,6 @@ export function createSkyEquirectangular(mood = 'sunset') {
       ctx.fill();
     }
 
-    // Subtle soft glowing crescent moon at night/twilight
     const mx = w * 0.28;
     const my = h * 0.22;
     const moonHalo = ctx.createRadialGradient(mx, my, 6, mx, my, 68);
@@ -823,7 +1822,6 @@ export function createSkyEquirectangular(mood = 'sunset') {
     ctx.arc(mx + 5, my - 2, 10.5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Subtle twilight horizon glow on west
     if (m === 'twilight') {
       const wg = ctx.createRadialGradient(w * 0.78, h * 0.49, 10, w * 0.78, h * 0.49, 260);
       wg.addColorStop(0.0, 'rgba(255, 168, 118, 0.55)');
@@ -833,7 +1831,6 @@ export function createSkyEquirectangular(mood = 'sunset') {
       ctx.fillRect(0, 0, w, h);
     }
   } else if (m === 'overcast') {
-    // Soft diffused bright cloudbreak glow + layered overcast cloud decks
     const sunX = w * 0.62;
     const sunY = h * 0.28;
     const rad = ctx.createRadialGradient(sunX, sunY, 16, sunX, sunY, 260);
@@ -855,7 +1852,6 @@ export function createSkyEquirectangular(mood = 'sunset') {
       ctx.fill();
     }
   } else {
-    // 'sunny' or 'sunset': radiant sun disc + coastal cirrus/cumulus wisps
     const isSunny = m === 'sunny';
     const sunX = isSunny ? w * 0.28 : w * 0.76;
     const sunY = isSunny ? h * 0.30 : h * 0.44;
@@ -869,7 +1865,6 @@ export function createSkyEquirectangular(mood = 'sunset') {
     ctx.fillStyle = rad;
     ctx.fillRect(0, 0, w, h);
 
-    // Coastal clouds lit cleanly from sun direction
     for (let i = 0; i < 30; i++) {
       const cx = hash2D(i, 11, 101) * w;
       const cy = h * (0.14 + hash2D(i, 13, 101) * 0.29);
@@ -879,7 +1874,6 @@ export function createSkyEquirectangular(mood = 'sunset') {
       ctx.beginPath();
       ctx.ellipse(cx, cy, cw, ch, 0, 0, Math.PI * 2);
       ctx.fill();
-      // Subtle soft cloud underbelly
       ctx.fillStyle = isSunny ? 'rgba(170,198,230,0.08)' : 'rgba(148,76,68,0.12)';
       ctx.beginPath();
       ctx.ellipse(cx, cy + ch * 0.4, cw * 0.85, ch * 0.55, 0, 0, Math.PI * 2);

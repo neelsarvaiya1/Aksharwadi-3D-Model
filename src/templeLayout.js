@@ -84,15 +84,29 @@ export const BRONZE_STATUE_POSITIONS = [
   [8.6, WALKWAY_Y, 35.2, -Math.PI * 0.5],
 ];
 
-// Warm sanctum interior lights + central hollow dome chandelier light
+// Subtle warm sanctum fill lights (no blinding glare bleeding out across the front arches!)
 export const SANCTUM_LIGHTS = [
-  { x: 0, y: 5.2, z: -11.4, color: 0xffc864, intensity: 46, distance: 18 },
-  { x: -7.4, y: 4.9, z: -11.3, color: 0xffb852, intensity: 32, distance: 14 },
-  { x: 7.4, y: 4.9, z: -11.3, color: 0xffb852, intensity: 32, distance: 14 },
-  { x: 0, y: 11.4, z: 2.5, color: 0xffd282, intensity: 42, distance: 24 },
+  { x: 0, y: 5.0, z: -11.8, color: 0xffd088, intensity: 4.5, distance: 11 },
+  { x: -7.4, y: 4.8, z: -11.8, color: 0xffc676, intensity: 3.2, distance: 9 },
+  { x: 7.4, y: 4.8, z: -11.8, color: 0xffc676, intensity: 3.2, distance: 9 },
+  { x: 0, y: 11.2, z: 2.5, color: 0xffe0b0, intensity: 3.0, distance: 14 },
 ];
 
-// 5 high-impact uplights washing the 5 shikhars & facade at twilight/night
+// GPU-instanced terracotta-pink arched colonnade bays replacing plain box wings (n4s8oo.jpg!)
+export const COLONNADE_BAY_PLACEMENTS = [
+  // Front-left wing facing Akshar Dwar walkway (Z = 47.0..62.0 -> front face at Z = 62.0, inner facing +Z/+X)
+  ...[-41.5, -37.3, -33.1, -28.9, -24.7, -20.5].map((x) => ({ x, z: 62.0, rotY: 0 })),
+  ...[-41.5, -37.3, -33.1, -28.9, -24.7, -20.5].map((x) => ({ x, z: 47.0, rotY: Math.PI })),
+  // Front-right wing facing Akshar Dwar walkway
+  ...[20.5, 24.7, 28.9, 33.1, 37.3, 41.5].map((x) => ({ x, z: 62.0, rotY: 0 })),
+  ...[20.5, 24.7, 28.9, 33.1, 37.3, 41.5].map((x) => ({ x, z: 47.0, rotY: Math.PI })),
+  // Left Parikrama colonnade facing garden (+X)
+  ...Array.from({ length: 18 }, (_, i) => ({ x: -39.6, z: -29.0 + i * 4.2, rotY: Math.PI / 2 })),
+  // Right Parikrama colonnade facing garden (-X)
+  ...Array.from({ length: 18 }, (_, i) => ({ x: 39.6, z: -29.0 + i * 4.2, rotY: -Math.PI / 2 })),
+];
+
+// 5 uplights washing the 5 shikhars & facade at twilight/night
 export const UPLIGHT_POSITIONS = [
   [-8.5, 2.8, 12.6], [8.5, 2.8, 12.6],
   [-7.4, 8.8, -16.8], [0, 9.2, -17.4], [7.4, 8.8, -16.8],
@@ -103,7 +117,7 @@ export const PALM_POSITIONS = [
   [-11.2, 58.0], [11.2, 58.0],
   [-30, 38], [30, 38], [-32, 24], [32, 24],
   [-30, 8], [30, 8], [-28, -8], [28, -8],
-  [-9.8, -26.5], [9.8, -26.5], [-16.0, -30.5], [16.0, -30.5], // Rear Photo 5-7 young palms!
+  [-9.8, -26.5], [9.8, -26.5], [-16.0, -30.5], [16.0, -30.5],
 ];
 
 // Lush Neem/Ficus canopy trees (including twin spherical trees in Rear Photo 7!)
@@ -113,11 +127,11 @@ export const SPHERICAL_REAR_TREES = [
 ];
 
 export const CANOPY_TREE_POSITIONS = [
-  [-34, 42, 1.4], [-36, 26, 1.5], [-28, 14, 1.65], // Huge left banyan/neem grove (Photo 1/2!)
+  [-34, 42, 1.4], [-36, 26, 1.5], [-28, 14, 1.65],
   [34, 42, 1.2], [36, 18, 1.35], [31, 4, 1.3],
   [-36, -18, 1.45], [36, -18, 1.4],
   [-28, -32, 1.4], [28, -32, 1.35],
-  [31, 64, 1.45], // Right corner tree behind BAPS signboard (Photo 2!)
+  [31, 64, 1.45],
 ];
 
 // Campus path garden bollard lamps
@@ -127,12 +141,12 @@ export const BOLLARD_POSITIONS = [
   [-3.8, -28], [3.8, -28], [-3.8, -36], [3.8, -36],
 ];
 
-// Curated camera presets matched 1:1 to your 7 REAL photographs!
+// Curated camera presets matched 1:1 to real photographs + close-up sculpting inspectors!
 export const CAMERA_PRESETS = [
   {
     id: 'drone',
     label: 'Drone Overview',
-    hint: 'Full Aksharwadi campus (Photos 1–2)',
+    hint: 'Full Aksharwadi campus (double-tap anywhere to zoom)',
     position: [30, 32, 86],
     target: [0, 7.5, 16],
     fov: 46,
@@ -140,7 +154,7 @@ export const CAMERA_PRESETS = [
   {
     id: 'akshar-dwar',
     label: 'Akshar Dwar',
-    hint: 'Triple-arched entrance (Photo 3)',
+    hint: 'Triple-arched entrance & diamond mosaic plaza',
     position: [0, 3.2, 74],
     target: [0, 5.8, 30],
     fov: 50,
@@ -148,15 +162,31 @@ export const CAMERA_PRESETS = [
   {
     id: 'nilkanth',
     label: 'Nilkanth Varni',
-    hint: 'Golden murti & 5 shikhars (Photo 4)',
+    hint: 'Golden murti & 5 shikhars along axial walkway',
     position: [0, 3.5, 42.5],
     target: [0, 5.8, 14],
     fov: 44,
   },
   {
+    id: 'nilkanth-closeup',
+    label: 'Nilkanth Close-up',
+    hint: 'Face, gold mala, pleated dhoti & kamandalu',
+    position: [0.45, 4.95, 34.4],
+    target: [0, 4.45, 30.0],
+    fov: 38,
+  },
+  {
+    id: 'pillar-carving',
+    label: 'Pillar Carving',
+    hint: 'Fluted Solanki column, lotus collar & 7-lobed torana',
+    position: [6.8, 4.6, 15.8],
+    target: [3.4, 4.8, 10.8],
+    fov: 42,
+  },
+  {
     id: 'front',
     label: 'Front Terrace',
-    hint: 'Wide marble steps & 7-bay arcade',
+    hint: 'Wide marble steps & 7-bay carved arcade',
     position: [0, 5.2, 27.5],
     target: [0, 7.5, -2],
     fov: 48,
@@ -172,7 +202,7 @@ export const CAMERA_PRESETS = [
   {
     id: 'sanctum',
     label: 'Darshan',
-    hint: 'Inside facing golden Sinhasan shrines',
+    hint: 'Inside facing Sinhasan shrines (no glare)',
     position: [0, 4.05, 5.5],
     target: [0, 4.6, -12.5],
     fov: 52,
@@ -180,7 +210,7 @@ export const CAMERA_PRESETS = [
   {
     id: 'back',
     label: 'Rear Shikhars',
-    hint: '3 Samaran bastions & side flank (Photos 5–6)',
+    hint: '3 sculpted Samaran bastions & side flank',
     position: [24, 16.5, -42],
     target: [0, 12.0, -8],
     fov: 46,
@@ -188,7 +218,7 @@ export const CAMERA_PRESETS = [
   {
     id: 'back-walkway',
     label: 'Rear Garden',
-    hint: 'Axial back walkway & twin trees (Photo 7)',
+    hint: 'Axial back walkway, potted palms & twin trees',
     position: [0, 3.2, -46],
     target: [0, 9.2, -10],
     fov: 52,
@@ -196,7 +226,7 @@ export const CAMERA_PRESETS = [
   {
     id: 'top',
     label: 'Top Plan',
-    hint: 'Aerial architectural plan',
+    hint: 'Aerial architectural plan & parterre gardens',
     position: [0, 108, 20],
     target: [0, 0, 16],
     fov: 46,

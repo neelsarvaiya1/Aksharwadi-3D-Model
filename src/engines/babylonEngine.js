@@ -32,6 +32,7 @@ import {
   COLUMN_POSITIONS,
   TORANA_PLACEMENTS,
   JAALI_PLACEMENTS,
+  COLONNADE_BAY_PLACEMENTS,
   DHWAJA_POLES,
   SANCTUM_LIGHTS,
   UPLIGHT_POSITIONS,
@@ -42,11 +43,11 @@ import {
 } from '../templeLayout.js';
 
 const B_MOODS = {
-  sunny: { clear: [0.56, 0.78, 0.96, 1], fog: [0.76, 0.88, 0.97], sunDir: [-0.45, -0.82, -0.35], sunColor: [1, 0.97, 0.9], sunInt: 3.1, hemiInt: 1.05, glow: 0.2, night: 0.0 },
-  overcast: { clear: [0.78, 0.80, 0.82, 1], fog: [0.79, 0.81, 0.83], sunDir: [-0.2, -0.9, -0.2], sunColor: [0.92, 0.93, 0.95], sunInt: 1.4, hemiInt: 1.35, glow: 0.14, night: 0.0 },
-  sunset: { clear: [0.85, 0.62, 0.46, 1], fog: [0.86, 0.66, 0.5], sunDir: [0.24, -0.26, 0.92], sunColor: [1.0, 0.72, 0.44], sunInt: 3.2, hemiInt: 0.78, glow: 0.42, night: 0.2 },
-  twilight: { clear: [0.20, 0.16, 0.30, 1], fog: [0.24, 0.18, 0.32], sunDir: [0.2, -0.2, 0.9], sunColor: [0.85, 0.48, 0.62], sunInt: 1.2, hemiInt: 0.55, glow: 0.68, night: 0.7 },
-  night: { clear: [0.04, 0.06, 0.14, 1], fog: [0.05, 0.07, 0.16], sunDir: [0.4, -0.7, 0.4], sunColor: [0.42, 0.55, 0.85], sunInt: 0.55, hemiInt: 0.32, glow: 0.85, night: 1.0 },
+  sunny: { clear: [0.56, 0.78, 0.96, 1], fog: [0.76, 0.88, 0.97], sunDir: [-0.45, -0.78, -0.40], sunColor: [1, 0.97, 0.9], sunInt: 3.0, hemiInt: 1.0, glow: 0.08, night: 0.0 },
+  overcast: { clear: [0.78, 0.80, 0.82, 1], fog: [0.79, 0.81, 0.83], sunDir: [-0.2, -0.9, -0.2], sunColor: [0.92, 0.93, 0.95], sunInt: 1.4, hemiInt: 1.3, glow: 0.06, night: 0.0 },
+  sunset: { clear: [0.85, 0.62, 0.46, 1], fog: [0.86, 0.66, 0.5], sunDir: [0.24, -0.28, 0.92], sunColor: [1.0, 0.72, 0.44], sunInt: 3.1, hemiInt: 0.76, glow: 0.16, night: 0.2 },
+  twilight: { clear: [0.20, 0.16, 0.30, 1], fog: [0.24, 0.18, 0.32], sunDir: [0.2, -0.22, 0.9], sunColor: [0.85, 0.48, 0.62], sunInt: 1.15, hemiInt: 0.52, glow: 0.28, night: 0.7 },
+  night: { clear: [0.04, 0.06, 0.14, 1], fog: [0.05, 0.07, 0.16], sunDir: [0.4, -0.7, 0.4], sunColor: [0.42, 0.55, 0.85], sunInt: 0.52, hemiInt: 0.32, glow: 0.34, night: 1.0 },
 };
 
 export class BabylonTempleEngine {
@@ -56,9 +57,10 @@ export class BabylonTempleEngine {
     this.governor = governor;
     this.disposed = false;
     this.isWebGPU = false;
-    this.mood = 'sunset';
+    this.mood = 'sunny';
     this.autoOrbit = false;
     this.elapsed = 0;
+    this.windMultiplier = 1.0;
     this.currentPresetId = 'drone';
     this.camAnim = null;
     this.uplights = [];
@@ -94,33 +96,33 @@ export class BabylonTempleEngine {
     this.scene = new Scene(this.engine);
     this.scene.useRightHandedSystem = true;
     this.scene.fogMode = Scene.FOGMODE_EXP2;
-    this.scene.fogDensity = 0.0036;
+    this.scene.fogDensity = 0.0022;
 
     const p0 = CAMERA_PRESETS[0];
     this.camera = new ArcRotateCamera('cam', 0.4, 1.1, 88, new Vector3(...p0.target), this.scene);
     this.camera.setPosition(new Vector3(...p0.position));
     this.camera.setTarget(new Vector3(...p0.target));
-    this.camera.lowerRadiusLimit = 1.8;
-    this.camera.upperRadiusLimit = 180;
-    this.camera.maxZ = 460;
-    this.camera.minZ = 0.2;
+    this.camera.lowerRadiusLimit = 0.6;
+    this.camera.upperRadiusLimit = 260;
+    this.camera.maxZ = 480;
+    this.camera.minZ = 0.15;
     this.camera.attachControl(this.canvas, true);
 
     this.hemi = new HemisphericLight('hemi', new Vector3(0, 1, 0), this.scene);
     this.hemi.groundColor = new Color3(0.45, 0.30, 0.22);
 
-    this.sun = new DirectionalLight('sun', new Vector3(0.24, -0.26, 0.92), this.scene);
-    this.sun.position = new Vector3(-20, 28, -70);
+    this.sun = new DirectionalLight('sun', new Vector3(-0.45, -0.78, -0.40), this.scene);
+    this.sun.position = new Vector3(-36, 62, -32);
 
     this.shadows = new ShadowGenerator(Math.min(2048, this.governor.preset.shadowSize), this.sun);
     this.shadows.usePercentageCloserFiltering = true;
 
-    this.glow = new GlowLayer('glow', this.scene, { blurKernelSize: 28 });
+    this.glow = new GlowLayer('glow', this.scene, { blurKernelSize: 24 });
 
     for (const cfg of SANCTUM_LIGHTS) {
       const pl = new PointLight('sanctum', new Vector3(cfg.x, cfg.y, cfg.z), this.scene);
       pl.diffuse = Color3.FromHexString('#' + cfg.color.toString(16).padStart(6, '0'));
-      pl.intensity = cfg.intensity * 0.09;
+      pl.intensity = cfg.intensity * 0.04;
       pl.range = cfg.distance;
     }
     for (const [x, y, z] of UPLIGHT_POSITIONS) {
@@ -138,6 +140,7 @@ export class BabylonTempleEngine {
     const files = [
       'jagati_plinth', 'carved_column', 'jaali_screen', 'torana_arch',
       'mandir_superstructure', 'garbhagruha_sinhasan', 'akshar_dwar', 'parikrama_chhatri',
+      'campus_colonnade_bay',
     ];
     const containers = {};
     for (let i = 0; i < files.length; i++) {
@@ -217,12 +220,12 @@ export class BabylonTempleEngine {
     fig.position.set(NILKANTH_VARNI_POS[0], WALKWAY_Y + 3.55, NILKANTH_VARNI_POS[2]);
     fig.material = goldMat;
 
-    this._buildCampus(containers.parikrama_chhatri);
+    this._buildCampus(containers.parikrama_chhatri, containers.campus_colonnade_bay);
     this.setMood(this.mood);
     onProgress?.(1, 'Ready');
   }
 
-  _buildCampus(chhatriCont) {
+  _buildCampus(chhatriCont, bayCont) {
     const earth = MeshBuilder.CreateGround('earth', { width: 320, height: 320 }, this.scene);
     earth.position.y = -0.02;
     const eMat = new StandardMaterial('earthM', this.scene);
@@ -238,9 +241,10 @@ export class BabylonTempleEngine {
 
     const terraMat = new StandardMaterial('terra', this.scene);
     terraMat.diffuseColor = new Color3(0.71, 0.44, 0.38);
+    // Recessed solid backing volumes behind the arched Sculta colonnade bays + rear Sabha buildings
     for (const [x, z, w, h, d] of [
-      [-30.5, 54.5, 26, 6.2, 15], [30.5, 54.5, 26, 6.2, 15],
-      [-42.5, 8.0, 5.8, 5.2, 78], [42.5, 8.0, 5.8, 5.2, 78],
+      [-30.5, 54.5, 25.0, 5.2, 14.2], [30.5, 54.5, 25.0, 5.2, 14.2],
+      [-42.8, 8.0, 5.2, 5.0, 76], [42.8, 8.0, 5.2, 5.0, 76],
       [-24, -56, 32, 11.5, 12], [24, -56, 32, 11.5, 12],
     ]) {
       const m = MeshBuilder.CreateBox('b', { width: w, height: h, depth: d }, this.scene);
@@ -248,7 +252,16 @@ export class BabylonTempleEngine {
       m.material = terraMat;
     }
 
-    for (const [cx, cy, cz] of [[-20, 6.62, 48], [20, 6.62, 48], [-42.5, 5.62, 12], [42.5, 5.62, 12]]) {
+    if (bayCont) {
+      for (const p of COLONNADE_BAY_PLACEMENTS) {
+        const bn = new TransformNode('cbay', this.scene);
+        bn.position.set(p.x, WALKWAY_Y, p.z);
+        bn.rotation.y = p.rotY || 0;
+        for (const rn of bayCont.instantiateModelsToScene(undefined, false).rootNodes) rn.parent = bn;
+      }
+    }
+
+    for (const [cx, cy, cz] of [[-20, 6.0, 48], [20, 6.0, 48], [-42.5, 5.6, 12], [42.5, 5.6, 12]]) {
       const n = new TransformNode('ch', this.scene);
       n.position.set(cx, WALKWAY_Y + cy, cz);
       for (const rn of chhatriCont.instantiateModelsToScene(undefined, false).rootNodes) rn.parent = n;
@@ -272,7 +285,7 @@ export class BabylonTempleEngine {
   }
 
   setMood(moodId) {
-    const cfg = B_MOODS[moodId] || B_MOODS.sunset;
+    const cfg = B_MOODS[moodId] || B_MOODS.sunny;
     this.mood = moodId;
     this.scene.clearColor = new Color4(...cfg.clear);
     this.scene.fogColor = new Color3(...cfg.fog);
@@ -281,7 +294,7 @@ export class BabylonTempleEngine {
     this.sun.intensity = cfg.sunInt;
     this.hemi.intensity = cfg.hemiInt;
     this.glow.intensity = cfg.glow;
-    for (const ul of this.uplights) ul.intensity = cfg.night * 4.5;
+    for (const ul of this.uplights) ul.intensity = cfg.night * 3.2;
   }
 
   setCameraPreset(presetId, instant = false) {
@@ -304,6 +317,13 @@ export class BabylonTempleEngine {
   setDevoteesVisible() {}
   setAudioMuted() {}
   setTouchMove() {}
+  setWindMultiplier(v) { this.windMultiplier = Number(v) || 1.0; }
+  setSunElevationOverride(deg) {
+    if (deg == null) { this.setMood(this.mood); return; }
+    const el = (deg * Math.PI) / 180;
+    const az = 0.65;
+    this.sun.direction = new Vector3(-Math.sin(az) * Math.cos(el), -Math.sin(el), -Math.cos(az) * Math.cos(el)).normalize();
+  }
   applyQuality(preset) { this.engine?.setHardwareScalingLevel(1 / Math.min(window.devicePixelRatio || 1, preset.dprCap)); }
 
   update() {

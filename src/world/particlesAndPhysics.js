@@ -73,7 +73,7 @@ const PARTICLE_VERT = /* glsl */ `
 
     vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
     float dist = max(-mvPos.z, 1.0);
-    gl_PointSize = clamp(aSize * uPixelRatio * (180.0 / dist), 1.5, 28.0);
+    gl_PointSize = clamp(aSize * uPixelRatio * (112.0 / dist), 1.0, 12.5);
     gl_Position = projectionMatrix * mvPos;
   }
 `;
@@ -93,19 +93,19 @@ const PARTICLE_FRAG = /* glsl */ `
     float d = length(c) * 2.0;
     if (d > 1.0) discard;
 
-    float softDisc = pow(1.0 - d, 2.2);
+    float softDisc = pow(1.0 - d, 2.85);
     vec3 color;
     float roleOpacity;
 
     if (vType < 0.5) {
-      color = vec3(1.0, 0.89, 0.64); // warm golden dust / incense mote
-      roleOpacity = uDustOpacity;
+      color = vec3(1.0, 0.90, 0.68); // delicate warm dust / incense mote
+      roleOpacity = uDustOpacity * 0.55;
     } else if (vType < 1.5) {
-      color = mix(vec3(1.0, 0.46, 0.14), vec3(1.0, 0.84, 0.42), pow(1.0 - d, 1.6)); // saffron aarti ember
-      roleOpacity = uEmberOpacity;
+      color = mix(vec3(0.95, 0.44, 0.16), vec3(1.0, 0.80, 0.42), pow(1.0 - d, 1.8)); // subtle saffron aarti ember
+      roleOpacity = uEmberOpacity * 0.52;
     } else {
       color = vec3(0.84, 0.94, 1.0); // soft cool-white water mist shimmer
-      roleOpacity = uMistOpacity;
+      roleOpacity = uMistOpacity * 0.72;
     }
 
     float alpha = softDisc * vAlpha * roleOpacity;
@@ -152,7 +152,7 @@ export function createTempleParticles(maxCount = 900, initialMood = 'sunny') {
       positions[i * 3] = (r1 - 0.5) * 22.0; // X: -11 .. +11
       positions[i * 3 + 1] = 2.8 + r2 * 6.4; // Y: 2.8 .. 9.2
       positions[i * 3 + 2] = -9.5 + r3 * 27.0; // Z: -9.5 .. +17.5
-      sizes[i] = 0.42 + r4 * 0.48;
+      sizes[i] = 0.28 + r4 * 0.30;
     } else if (i < emberEnd) {
       // Type 1: warm rising aarti spark embers around Garbhagruha sanctum & chandelier
       types[i] = 1.0;
@@ -174,7 +174,7 @@ export function createTempleParticles(maxCount = 900, initialMood = 'sunny') {
         positions[i * 3 + 1] = 2.6 + r2 * 1.4;
         positions[i * 3 + 2] = -11.0 + (r3 - 0.5) * 4.0;
       }
-      sizes[i] = 0.36 + r4 * 0.46;
+      sizes[i] = 0.24 + r4 * 0.28;
     } else {
       // Type 2: subtle water mist shimmer over the two flanking channels
       types[i] = 2.0;
@@ -182,7 +182,7 @@ export function createTempleParticles(maxCount = 900, initialMood = 'sunny') {
       positions[i * 3] = side * 7.2 + (r1 - 0.5) * 2.0;
       positions[i * 3 + 1] = 0.66 + r2 * 0.42;
       positions[i * 3 + 2] = 25.0 + r3 * 12.0; // exact channel Z span 25..37
-      sizes[i] = 0.72 + r4 * 0.65;
+      sizes[i] = 0.56 + r4 * 0.48;
     }
   }
 
@@ -745,6 +745,443 @@ export function createOptionalDevotees() {
       for (const m of createdMats) {
         m.dispose();
       }
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 5. Realistic Animated Reflecting-Channel Water Surface (Custom GLSL)
+// ---------------------------------------------------------------------------
+const WATER_VERT = /* glsl */ `
+  uniform float uTime;
+  uniform vec2 uWind;
+
+  varying vec3 vWorldPos;
+  varying vec2 vUv;
+  varying float vElevation;
+
+  void main() {
+    vUv = uv;
+    vec3 pos = position;
+    vec4 worldPos = modelMatrix * vec4(pos, 1.0);
+
+    // Subtle traveling physical surface displacement driven by coastal wind
+    vec2 wDir = normalize(uWind + vec2(0.35, 0.18));
+    float d1 = dot(worldPos.xz, wDir) * 1.65 - uTime * 1.45;
+    float d2 = dot(worldPos.xz, vec2(-wDir.y, wDir.x)) * 2.10 - uTime * 1.15;
+    float d3 = dot(worldPos.xz, vec2(0.62, -0.78)) * 3.15 + uTime * 1.85;
+    float elev = (sin(d1) * 0.0085 + sin(d2) * 0.006 + sin(d3) * 0.0038) * (0.65 + 0.35 * length(uWind));
+
+    pos.y += elev;
+    worldPos = modelMatrix * vec4(pos, 1.0);
+    vWorldPos = worldPos.xyz;
+    vElevation = elev;
+
+    gl_Position = projectionMatrix * viewMatrix * worldPos;
+  }
+`;
+
+const WATER_FRAG = /* glsl */ `
+  precision highp float;
+
+  varying vec3 vWorldPos;
+  varying vec2 vUv;
+  varying float vElevation;
+
+  uniform float uTime;
+  uniform vec2 uWind;
+  uniform vec3 uSunDir;
+  uniform vec3 uSunColor;
+  uniform vec3 uSkyZenith;
+  uniform vec3 uSkyHorizon;
+  uniform vec3 uDeepColor;
+  uniform vec3 uShallowColor;
+  uniform float uGlintStrength;
+  uniform float uCloudFactor;
+
+  float waveHeight(vec2 p, float t, vec2 wind) {
+    vec2 wDir = normalize(wind + vec2(0.35, 0.18));
+    vec2 wPerp = vec2(-wDir.y, wDir.x);
+    float windBoost = 0.68 + 0.34 * length(wind);
+
+    // Multi-directional traveling wind ripples (capillary + gentle gravity waves)
+    float h = 0.0;
+    h += sin(dot(p, wDir) * 2.1 - t * 1.65) * 0.018;
+    h += sin(dot(p, wPerp) * 3.4 - t * 1.25 + 1.1) * 0.012;
+    h += sin(dot(p, normalize(vec2(0.76, 0.65))) * 5.8 - t * 2.15 + 2.4) * 0.0065;
+    h += sin(dot(p, normalize(vec2(-0.54, 0.84))) * 8.4 + t * 2.55 + 0.7) * 0.0042;
+    h += sin(dot(p, normalize(vec2(0.91, -0.41))) * 12.6 - t * 3.20 + 3.6) * 0.0024;
+    h *= windBoost;
+
+    // Soft concentric expanding breeze rings drifting across the pool
+    vec2 uvCentered = vUv - vec2(0.5, 0.5);
+    float cycle1 = fract(t * 0.14);
+    float r1 = length(uvCentered - vec2(0.18 * sin(t * 0.08), -0.22 * cos(t * 0.07)));
+    float ring1 = sin((r1 - cycle1 * 0.65) * 48.0) * exp(-abs(r1 - cycle1 * 0.65) * 16.0) * (1.0 - cycle1);
+
+    float cycle2 = fract(t * 0.11 + 0.47);
+    float r2 = length(uvCentered - vec2(-0.16 * cos(t * 0.09), 0.24 * sin(t * 0.06)));
+    float ring2 = sin((r2 - cycle2 * 0.62) * 44.0) * exp(-abs(r2 - cycle2 * 0.62) * 18.0) * (1.0 - cycle2);
+
+    h += (ring1 + ring2) * 0.0085;
+    return h;
+  }
+
+  void main() {
+    vec2 p = vWorldPos.xz;
+    float eps = 0.045;
+    float hC = waveHeight(p, uTime, uWind);
+    float hX = waveHeight(p + vec2(eps, 0.0), uTime, uWind);
+    float hZ = waveHeight(p + vec2(0.0, eps), uTime, uWind);
+
+    vec3 N = normalize(vec3((hC - hX) / eps, 1.0, (hC - hZ) / eps));
+    vec3 V = normalize(cameraPosition - vWorldPos);
+    vec3 L = normalize(uSunDir);
+
+    // Physical Schlick Fresnel sky-to-deep-teal blend
+    float NdotV = max(dot(N, V), 0.001);
+    float fresnel = 0.03 + 0.97 * pow(1.0 - NdotV, 4.2);
+
+    // Reflected sky gradient along perturbed normal
+    vec3 R = reflect(-V, N);
+    float reflElev = clamp(R.y, 0.0, 1.0);
+    vec3 skyRefl = mix(uSkyHorizon, uSkyZenith, pow(reflElev, 0.55));
+    // Subtle shimmering cloud-band reflection modulation
+    float reflWave = 0.92 + 0.08 * sin(R.x * 9.0 + R.z * 7.0 + uTime * 0.12);
+    skyRefl *= mix(1.0, reflWave, uCloudFactor);
+
+    // Shallow-to-deep turquoise-teal absorption tint with gentle rim highlight
+    float edgeDist = min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y));
+    float shallowFactor = 1.0 - smoothstep(0.0, 0.16, edgeDist);
+    vec3 waterBody = mix(uDeepColor, uShallowColor, shallowFactor * 0.72 + (vElevation * 18.0 + 0.5) * 0.14);
+
+    // Subtle animated floor caustic shimmer near edges and crests
+    float caustic = pow(max(0.0, sin(p.x * 7.5 + hC * 32.0 + uTime * 0.9) * cos(p.y * 6.8 - hC * 28.0 - uTime * 0.7)), 3.0);
+    waterBody += uShallowColor * caustic * (0.14 + shallowFactor * 0.16);
+
+    vec3 color = mix(waterBody, skyRefl, clamp(fresnel * 0.92, 0.08, 0.92));
+
+    // Crisp microfacet solar / lunar specular glints on ripple facets
+    vec3 H = normalize(L + V);
+    float NdotH = max(dot(N, H), 0.0);
+    float specBroad = pow(NdotH, 64.0) * 0.28;
+    float specSharp = pow(NdotH, 360.0) * 2.15;
+    float specSparkle = pow(NdotH, 920.0) * 3.40;
+    float sunVis = smoothstep(-0.18, 0.12, L.y);
+    color += uSunColor * (specBroad + specSharp + specSparkle) * uGlintStrength * sunVis;
+
+    // Gentle foamless stone-lip meniscus brightness right at basin border
+    float rim = (1.0 - smoothstep(0.0, 0.025, edgeDist)) * 0.10;
+    color += uSkyHorizon * rim;
+
+    float alpha = mix(0.76, 0.94, fresnel);
+    gl_FragColor = vec4(color, alpha);
+  }
+`;
+
+function getWaterPaletteForMood(moodId) {
+  const cfg = SKY_MOODS[moodId] || SKY_MOODS.sunny;
+  switch (cfg.id) {
+    case 'overcast':
+      return {
+        deep: 0x0d363e,
+        shallow: 0x265f68,
+        glint: 0.35,
+        cloud: 0.65,
+      };
+    case 'sunset':
+      return {
+        deep: 0x0a2936,
+        shallow: 0x255360,
+        glint: 1.05,
+        cloud: 0.55,
+      };
+    case 'twilight':
+      return {
+        deep: 0x0b1c30,
+        shallow: 0x223e57,
+        glint: 0.55,
+        cloud: 0.45,
+      };
+    case 'night':
+      return {
+        deep: 0x050e1c,
+        shallow: 0x11253a,
+        glint: 0.28,
+        cloud: 0.25,
+      };
+    case 'sunny':
+    default:
+      return {
+        deep: 0x083847,
+        shallow: 0x1b6d7c,
+        glint: 0.95,
+        cloud: 0.42,
+      };
+  }
+}
+
+/**
+ * Custom GLSL animated reflecting-channel water surface with traveling wind ripples,
+ * expanding breeze rings, Fresnel sky-to-deep-teal reflection, and crisp solar glints.
+ *
+ * @param {number} width - channel width along X (meters)
+ * @param {number} depth - channel length along Z (meters)
+ * @param {string} moodId - initial SKY_MOODS key
+ * @returns {{ mesh: THREE.Mesh, material: THREE.ShaderMaterial, setMood: Function, update: Function, dispose: Function }}
+ */
+export function createRealisticWaterSurface(width = 2.6, depth = 12.0, moodId = 'sunny') {
+  const cfg = SKY_MOODS[moodId] || SKY_MOODS.sunny;
+  const pal = getWaterPaletteForMood(cfg.id);
+
+  const segX = Math.max(24, Math.min(64, Math.round(width * 8)));
+  const segZ = Math.max(32, Math.min(96, Math.round(depth * 5)));
+  const geometry = new THREE.PlaneGeometry(width, depth, segX, segZ);
+  geometry.rotateX(-Math.PI / 2);
+
+  const sunDir = new THREE.Vector3(...cfg.sunDir).normalize();
+  const uniforms = {
+    uTime: { value: 0 },
+    uWind: { value: new THREE.Vector2(0.5, 0.2) },
+    uSunDir: { value: sunDir.clone() },
+    uSunColor: { value: new THREE.Color(cfg.sunColor) },
+    uSkyZenith: { value: new THREE.Color(cfg.zenithColor) },
+    uSkyHorizon: { value: new THREE.Color(cfg.horizonColor) },
+    uDeepColor: { value: new THREE.Color(pal.deep) },
+    uShallowColor: { value: new THREE.Color(pal.shallow) },
+    uGlintStrength: { value: pal.glint },
+    uCloudFactor: { value: pal.cloud },
+  };
+
+  const material = new THREE.ShaderMaterial({
+    vertexShader: WATER_VERT,
+    fragmentShader: WATER_FRAG,
+    uniforms,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.FrontSide,
+  });
+
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = 'RealisticWaterSurface';
+  mesh.receiveShadow = true;
+  mesh.renderOrder = 4;
+
+  // Smooth cross-fade target state
+  const targetSunDir = sunDir.clone();
+  const targetSunColor = new THREE.Color(cfg.sunColor);
+  const targetSkyZenith = new THREE.Color(cfg.zenithColor);
+  const targetSkyHorizon = new THREE.Color(cfg.horizonColor);
+  const targetDeep = new THREE.Color(pal.deep);
+  const targetShallow = new THREE.Color(pal.shallow);
+  let targetGlint = pal.glint;
+  let targetCloud = pal.cloud;
+  let lastElapsed = 0;
+
+  function setMood(nextMoodId, immediate = false) {
+    const nextCfg = SKY_MOODS[nextMoodId] || SKY_MOODS.sunny;
+    const nextPal = getWaterPaletteForMood(nextCfg.id);
+
+    targetSunDir.set(...nextCfg.sunDir).normalize();
+    targetSunColor.setHex(nextCfg.sunColor);
+    targetSkyZenith.setHex(nextCfg.zenithColor);
+    targetSkyHorizon.setHex(nextCfg.horizonColor);
+    targetDeep.setHex(nextPal.deep);
+    targetShallow.setHex(nextPal.shallow);
+    targetGlint = nextPal.glint;
+    targetCloud = nextPal.cloud;
+
+    if (immediate) {
+      uniforms.uSunDir.value.copy(targetSunDir);
+      uniforms.uSunColor.value.copy(targetSunColor);
+      uniforms.uSkyZenith.value.copy(targetSkyZenith);
+      uniforms.uSkyHorizon.value.copy(targetSkyHorizon);
+      uniforms.uDeepColor.value.copy(targetDeep);
+      uniforms.uShallowColor.value.copy(targetShallow);
+      uniforms.uGlintStrength.value = targetGlint;
+      uniforms.uCloudFactor.value = targetCloud;
+    }
+  }
+
+  function update(elapsed = 0, wind = { x: 0.5, z: 0.2, strength: 1.0 }) {
+    const dt = Math.max(0.0, Math.min(elapsed - lastElapsed, 0.1));
+    lastElapsed = elapsed;
+    const blend = 1.0 - Math.exp(-3.0 * (dt > 0 ? dt : 0.016));
+
+    uniforms.uTime.value = elapsed;
+    if (wind && typeof wind.x === 'number' && typeof wind.z === 'number') {
+      uniforms.uWind.value.set(wind.x, wind.z);
+    }
+
+    uniforms.uSunDir.value.lerp(targetSunDir, blend).normalize();
+    uniforms.uSunColor.value.lerp(targetSunColor, blend);
+    uniforms.uSkyZenith.value.lerp(targetSkyZenith, blend);
+    uniforms.uSkyHorizon.value.lerp(targetSkyHorizon, blend);
+    uniforms.uDeepColor.value.lerp(targetDeep, blend);
+    uniforms.uShallowColor.value.lerp(targetShallow, blend);
+    uniforms.uGlintStrength.value += (targetGlint - uniforms.uGlintStrength.value) * blend;
+    uniforms.uCloudFactor.value += (targetCloud - uniforms.uCloudFactor.value) * blend;
+  }
+
+  return {
+    mesh,
+    material,
+    setMood,
+    update,
+    dispose() {
+      geometry.dispose();
+      material.dispose();
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 6. Subtle Falling Marigold / Bougainvillea Petals & Tiny Leaves in Coastal Breeze
+// ---------------------------------------------------------------------------
+function createCurvedPetalGeometry() {
+  // Organic cupped teardrop blossom petal / small leaf centered at origin
+  const shape = new THREE.Shape();
+  shape.moveTo(0.0, -0.055);
+  shape.bezierCurveTo(0.036, -0.035, 0.042, 0.018, 0.0, 0.058);
+  shape.bezierCurveTo(-0.042, 0.018, -0.036, -0.035, 0.0, -0.055);
+
+  const geo = new THREE.ShapeGeometry(shape, 4);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    // Gentle organic cup & longitudinal flutter arch
+    const cup = (x * x) * 14.0 - (y * y) * 5.2;
+    pos.setZ(i, cup);
+  }
+  geo.rotateX(-Math.PI * 0.5);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Subtle drifting marigold/bougainvillea blossom petals and tiny garden leaves
+ * gently tumbling along the coastal wind vector across the flanking temple gardens.
+ *
+ * @param {number} count - number of instanced petals/leaves
+ * @returns {{ group: THREE.Group, update: Function, dispose: Function }}
+ */
+export function createFallingPetals(count = 64) {
+  const group = new THREE.Group();
+  group.name = 'FallingGardenPetals';
+
+  const n = Math.max(8, Math.floor(count));
+  const petalGeo = createCurvedPetalGeometry();
+  const petalMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.72,
+    metalness: 0.0,
+    side: THREE.DoubleSide,
+  });
+
+  const mesh = new THREE.InstancedMesh(petalGeo, petalMat, n);
+  mesh.name = 'GardenPetalsInstanced';
+  mesh.frustumCulled = false;
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+
+  // Marigold saffron, bright yellow marigold, bougainvillea magenta/rose, ivory mogra, fresh leaf green
+  const palette = [
+    0xf59e1b,
+    0xf8c630,
+    0xd93870,
+    0xe6658c,
+    0xf7efe0,
+    0x4a8238,
+    0x619944,
+  ];
+  const colorTmp = new THREE.Color();
+  const dummy = new THREE.Object3D();
+
+  const petals = [];
+  for (let i = 0; i < n; i++) {
+    const r1 = pseudoRand(i * 3.7 + 0.5);
+    const r2 = pseudoRand(i * 6.1 + 1.7);
+    const r3 = pseudoRand(i * 9.3 + 2.9);
+    const r4 = pseudoRand(i * 12.7 + 4.3);
+    const r5 = pseudoRand(i * 15.1 + 6.1);
+
+    // Distribute gracefully across flanking garden zones & rear courtyard (clear of inner darshan!)
+    let baseX;
+    let baseZ;
+    if (i % 4 === 0) {
+      // Rear lush garden lawn
+      baseX = (r1 - 0.5) * 44.0;
+      baseZ = -26.0 - r2 * 18.0;
+    } else {
+      // Left & right flanking forecourt gardens beside walkway & reflecting channels
+      const side = i % 2 === 0 ? -1 : 1;
+      baseX = side * (6.8 + r1 * 18.0);
+      baseZ = 14.0 + r2 * 38.0;
+    }
+
+    const isLeaf = i % 7 === 5 || i % 7 === 6;
+    const scaleX = isLeaf ? 0.95 + r3 * 0.55 : 0.72 + r3 * 0.55;
+    const scaleZ = isLeaf ? 1.35 + r4 * 0.65 : 0.85 + r4 * 0.45;
+    colorTmp.setHex(palette[i % palette.length]);
+    mesh.setColorAt(i, colorTmp);
+
+    petals.push({
+      baseX,
+      baseZ,
+      maxHeight: 9.5 + r3 * 6.5,
+      fallSpeed: 0.42 + r4 * 0.34,
+      driftAmp: 1.4 + r5 * 2.2,
+      swayFreq: 0.75 + r1 * 0.85,
+      tumbleFreq: 1.2 + r2 * 1.6,
+      phase: r5 * Math.PI * 2.0,
+      scaleX,
+      scaleZ,
+    });
+  }
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  group.add(mesh);
+
+  function update(elapsed = 0, wind = { x: 0.5, z: 0.2, strength: 1.0 }) {
+    const wx = wind && typeof wind.x === 'number' ? wind.x : 0.5;
+    const wz = wind && typeof wind.z === 'number' ? wind.z : 0.2;
+    const wStr = wind && typeof wind.strength === 'number' ? wind.strength : 1.0;
+
+    for (let i = 0; i < n; i++) {
+      const p = petals[i];
+      const cycle = ((elapsed * p.fallSpeed) / p.maxHeight + p.phase / (Math.PI * 2.0)) % 1.0;
+      const y = 0.68 + (1.0 - cycle) * p.maxHeight;
+
+      const windDrift = cycle * 4.5 * (0.65 + 0.5 * wStr);
+      const swayX = Math.sin(elapsed * p.swayFreq + p.phase) * p.driftAmp * 0.55;
+      const swayZ = Math.cos(elapsed * (p.swayFreq * 0.83) + p.phase * 1.3) * p.driftAmp * 0.45;
+
+      dummy.position.set(
+        p.baseX + wx * windDrift + swayX,
+        y,
+        p.baseZ + wz * windDrift + swayZ,
+      );
+      dummy.rotation.set(
+        Math.sin(elapsed * p.tumbleFreq + p.phase) * 1.15,
+        elapsed * (0.55 + (i % 5) * 0.14) + p.phase,
+        Math.cos(elapsed * (p.tumbleFreq * 0.92) + p.phase * 1.7) * 0.95,
+      );
+      dummy.scale.set(p.scaleX, 1.0, p.scaleZ);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  // Initialize cleanly at frame 0
+  update(0, { x: 0.5, z: 0.2, strength: 1.0 });
+
+  return {
+    group,
+    update,
+    dispose() {
+      petalGeo.dispose();
+      petalMat.dispose();
     },
   };
 }

@@ -1,54 +1,61 @@
-# BAPS Aksharwadi Bhavnagar v2 — Blender-Grade Triple-Arched "AKSHAR DWAR" (Photo 3!)
-# Features: 4 carved niche piers + 3 open scalloped passages + RADIALLY SPOKED HOLLOW MAKARA-TORANA CROWNS + baked AO!
+# BAPS Aksharwadi Bhavnagar v3 — Pilaster-Clustered "AKSHAR DWAR" w/ Twin Chhatris & Makara-Torana Crowns
 sandstone_ochre = (0.79, 0.57, 0.40)
 sandstone_dark = (0.64, 0.43, 0.30)
 sandstone_warm = (0.86, 0.67, 0.50)
 
-# 4 Carved Niche Pillar Piers (recessed front/back devotional niches!)
-_p_base_raw = box(1.52, 2.18, 0.92, z0=0.0) | bevel(top_rim, 0.08, segs=1)
-_p_niche_f = box(0.68, 0.40, 0.52, at=(0, -1.02, 0.46))
-_p_niche_b = box(0.68, 0.40, 0.52, at=(0, 1.02, 0.46))
+_p_base_raw = box(1.56, 2.22, 0.94, z0=0.0) | bevel(top_rim, 0.08, segs=1)
+_p_niche_f = box(0.68, 0.40, 0.54, at=(0, -1.04, 0.46))
+_p_niche_b = box(0.68, 0.40, 0.54, at=(0, 1.04, 0.46))
 _p_base = _p_base_raw | cut(_p_niche_f) | cut(_p_niche_b)
-_p_sh1 = box(1.06, 1.72, 3.65, z0=0.92) | bevel(vertical, 0.08, segs=1)
-_p_mid = box(1.30, 1.98, 0.42, z0=2.55) | bevel(sharp, 0.04, segs=1)
-_p_cap = box(1.46, 2.14, 0.65, z0=4.57) | bevel(bottom_rim, 0.12, segs=1)
-_pier = union([_p_base, _p_sh1, _p_mid, _p_cap]) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.60) | smooth(angle=32) | vcolor(ao=0.38, low=(0.74,0.70,0.66), high=(1.0,0.99,0.98), axis=z, multiply=true)
+_p_sh1 = box(1.06, 1.72, 3.65, z0=0.94) | bevel(vertical, 0.08, segs=1)
+# Engaged corner colonnette shafts turning every pier into an ornate cluster (ropu7g.jpg!)
+_pshaft = cyl(0.14, 3.62, segs=10, z0=0.95)
+_pshafts = union([_pshaft | move(sx, sy, 0) for sx in (-0.52, 0.52) for sy in (-0.82, 0.82)])
+_p_mid = box(1.36, 2.04, 0.42, z0=2.55) | bevel(sharp, 0.05, segs=1)
+_p_band = box(1.28, 1.94, 0.24, z0=1.55) | bevel(sharp, 0.03, segs=1)
+_p_cap = box(1.50, 2.18, 0.65, z0=4.59) | bevel(bottom_rim, 0.12, segs=1)
+_pier = union([_p_base, _p_sh1, _pshafts, _p_band, _p_mid, _p_cap]) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.60) | smooth(angle=32) | vcolor(ao=0.40, low=(0.72,0.68,0.64), high=(1.0,0.99,0.98), axis=z, multiply=true)
 inst(_pier, at=[(-7.6, 0, 0), (-3.1, 0, 0), (3.1, 0, 0), (7.6, 0, 0)], group="akshar_dwar/piers", name="piers")
 
-# Central taller raised lintel bay (Z=5.22..6.65) + overhanging chhajja eaves
-center_lintel = box(7.6, 2.38, 0.72, z0=5.95) | bevel(bottom_rim, 0.12, segs=1) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.66) | vcolor(ao=0.30, low=(0.80,0.76,0.72), high=(1.0,0.99,0.98), axis=z, multiply=true) | group("akshar_dwar")
-center_cornice = box(8.35, 2.95, 0.36, z0=6.67) | bevel(bottom_rim, 0.12, segs=1) | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.58) | group("akshar_dwar")
-center_upper = box(6.8, 2.05, 0.75, z0=7.03) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.60) | group("akshar_dwar")
+center_lintel = box(7.6, 2.38, 0.72, z0=5.95) | bevel(bottom_rim, 0.12, segs=1) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.66) | vcolor(ao=0.32, low=(0.78,0.74,0.70), high=(1.0,0.99,0.98), axis=z, multiply=true) | group("akshar_dwar")
+center_cornice = box(8.45, 3.05, 0.36, z0=6.67) | bevel(bottom_rim, 0.12, segs=1) | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.58) | group("akshar_dwar")
+center_upper = box(6.8, 2.05, 0.75, z0=7.03) | bevel(top_rim, 0.06, segs=1) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.60) | group("akshar_dwar")
 
-# Side flanking lintels & overhanging chhajja eaves
+# Dentil brackets beneath central chhajja eave
+_dent = box(0.24, 0.36, 0.24, z0=6.48) | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.58)
+inst(_dent, at=[(-3.6 + i * 0.60, -1.28, 0) for i in range(13)], group="akshar_dwar/dentils", name="dent_f")
+inst(_dent, at=[(-3.6 + i * 0.60, 1.28, 0) for i in range(13)], group="akshar_dwar/dentils", name="dent_b")
+
 _side_l = box(5.4, 2.05, 0.60, z0=5.18) | bevel(bottom_rim, 0.10, segs=1) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.66)
-_side_c = box(6.05, 2.65, 0.30, z0=5.78) | bevel(bottom_rim, 0.10, segs=1) | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.58)
+_side_c = box(6.15, 2.75, 0.30, z0=5.78) | bevel(bottom_rim, 0.10, segs=1) | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.58)
 _side_unit = union([_side_l, _side_c])
 inst(_side_unit, at=[(-5.35, 0, 0), (5.35, 0, 0)], group="akshar_dwar/sides", name="side_lintels")
 
-# Central wide open scalloped arch + 2 flanking side scalloped arches!
-center_arch = extrude2d([(-2.58, 0), (2.58, 0), (2.58, -1.65), (2.38, -1.65), (2.3443, -1.5143), (2.2952, -1.3747), (2.2374, -1.2357), (2.173, -1.1028), (2.1017, -0.981), (2.0206, -0.8733), (1.9255, -0.7801), (1.7725, -0.6536), (1.612, -0.5355), (1.4471, -0.4325), (1.2786, -0.3504), (1.1054, -0.2922), (0.9251, -0.2575), (0.7355, -0.2424), (0.5238, -0.1736), (0.3131, -0.122), (0.1041, -0.0944), (-0.1041, -0.0944), (-0.3131, -0.122), (-0.5238, -0.1736), (-0.7355, -0.2424), (-0.9251, -0.2575), (-1.1054, -0.2922), (-1.2786, -0.3504), (-1.4471, -0.4325), (-1.612, -0.5355), (-1.7725, -0.6536), (-1.9255, -0.7801), (-2.0206, -0.8733), (-2.1017, -0.981), (-2.173, -1.1028), (-2.2374, -1.2357), (-2.2952, -1.3747), (-2.3443, -1.5143), (-2.38, -1.65), (-2.58, -1.65)], -0.35, 0.35, plane="xz") | move(0, 0, 5.95) | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.56) | smooth(angle=35) | group("akshar_dwar")
-_s_arch = extrude2d([(-1.72, 0), (1.72, 0), (1.72, -1.25), (1.56, -1.25), (1.5276, -1.1501), (1.4884, -1.0461), (1.4469, -0.9421), (1.4053, -0.8434), (1.3629, -0.7545), (1.3166, -0.6784), (1.2621, -0.6152), (1.155, -0.5168), (1.0454, -0.4246), (0.9359, -0.3453), (0.8269, -0.2842), (0.7168, -0.2444), (0.6028, -0.2253), (0.4821, -0.2229), (0.3413, -0.1636), (0.2031, -0.1184), (0.0673, -0.094), (-0.0673, -0.094), (-0.2031, -0.1184), (-0.3413, -0.1636), (-0.4821, -0.2229), (-0.6028, -0.2253), (-0.7168, -0.2444), (-0.8269, -0.2842), (-0.9359, -0.3453), (-1.0454, -0.4246), (-1.155, -0.5168), (-1.2621, -0.6152), (-1.3166, -0.6784), (-1.3629, -0.7545), (-1.4053, -0.8434), (-1.4469, -0.9421), (-1.4884, -1.0461), (-1.5276, -1.1501), (-1.56, -1.25), (-1.72, -1.25)], -0.28, 0.28, plane="xz") | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.56) | smooth(angle=35)
+center_arch = extrude2d([(-2.58, 0), (2.58, 0), (2.58, -1.65), (2.38, -1.65), (2.3465, -1.5528), (2.3093, -1.4521), (2.273, -1.351), (2.2399, -1.2532), (2.2098, -1.1624), (2.1795, -1.0805), (2.1443, -1.0079), (2.0488, -0.9053), (1.9514, -0.8058), (1.8558, -0.7144), (1.7632, -0.636), (1.6726, -0.5734), (1.5808, -0.5266), (1.4839, -0.4929), (1.3453, -0.4054), (1.207, -0.3266), (1.0711, -0.2632), (0.9373, -0.2196), (0.8041, -0.1977), (0.669, -0.1952), (0.5296, -0.2071), (0.3753, -0.152), (0.2236, -0.1096), (0.0742, -0.0866), (-0.0742, -0.0866), (-0.2236, -0.1096), (-0.3753, -0.152), (-0.5296, -0.2071), (-0.669, -0.1952), (-0.8041, -0.1977), (-0.9373, -0.2196), (-1.0711, -0.2632), (-1.207, -0.3266), (-1.3453, -0.4054), (-1.4839, -0.4929), (-1.5808, -0.5266), (-1.6726, -0.5734), (-1.7632, -0.636), (-1.8558, -0.7144), (-1.9514, -0.8058), (-2.0488, -0.9053), (-2.1443, -1.0079), (-2.1795, -1.0805), (-2.2098, -1.1624), (-2.2399, -1.2532), (-2.273, -1.351), (-2.3093, -1.4521), (-2.3465, -1.5528), (-2.38, -1.65), (-2.58, -1.65)], -0.35, 0.35, plane="xz") | move(0, 0, 5.95) | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.56) | smooth(angle=35) | group("akshar_dwar")
+_s_arch = extrude2d([(-1.72, 0), (1.72, 0), (1.72, -1.25), (1.56, -1.25), (1.5252, -1.1498), (1.4842, -1.0451), (1.4418, -0.9403), (1.4003, -0.8409), (1.359, -0.7521), (1.3146, -0.6768), (1.2621, -0.6152), (1.1532, -0.5148), (1.0424, -0.4206), (0.9325, -0.3398), (0.824, -0.2784), (0.7148, -0.2395), (0.6019, -0.2224), (0.4821, -0.2229), (0.3408, -0.1605), (0.2025, -0.1128), (0.0671, -0.0869), (-0.0671, -0.0869), (-0.2025, -0.1128), (-0.3408, -0.1605), (-0.4821, -0.2229), (-0.6019, -0.2224), (-0.7148, -0.2395), (-0.824, -0.2784), (-0.9325, -0.3398), (-1.0424, -0.4206), (-1.1532, -0.5148), (-1.2621, -0.6152), (-1.3146, -0.6768), (-1.359, -0.7521), (-1.4003, -0.8409), (-1.4418, -0.9403), (-1.4842, -1.0451), (-1.5252, -1.1498), (-1.56, -1.25), (-1.72, -1.25)], -0.28, 0.28, plane="xz") | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.56) | smooth(angle=35)
 inst(_s_arch, at=[(-5.35, 0, 5.18), (5.35, 0, 5.18)], group="akshar_dwar/sides", name="side_arches")
 
-# ICONIC HOLLOW PIERCED MAKARA-TORANA CROWN WITH RADIAL FILIGREE SPOKES!
+# Central hollow pierced Makara-Torana crown + radial filigree spokes + beaded spheres
 _cm_outer = arc_tube(center=(0, 0, 7.65), rx=2.68, rz=2.88, start=0, end=180, r=0.22)
 _cm_inner = arc_tube(center=(0, 0, 7.65), rx=1.74, rz=1.90, start=0, end=180, r=0.16)
-_cm_top = revolve([(0,10.50),(0.45,10.50),(0.38,10.88),(0.18,11.20),(0,11.40)], segs=18)
-_cm_fin_l = revolve([(0,7.78),(0.46,7.78),(0.40,8.25),(0.18,8.65),(0,8.85)], segs=16) | move(-2.85, 0, 0)
-_cm_fin_r = revolve([(0,7.78),(0.46,7.78),(0.40,8.25),(0.18,8.65),(0,8.85)], segs=16) | move(2.85, 0, 0)
-center_makara_crown = union([_cm_outer, _cm_inner, _cm_top, _cm_fin_l, _cm_fin_r]) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.56) | smooth(angle=45) | group("akshar_dwar/crown")
+_cm_top = revolve([(0,10.50),(0.45,10.50),(0.38,10.88),(0.18,11.20),(0,11.42)], segs=20)
+center_makara_crown = union([_cm_outer, _cm_inner, _cm_top]) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.56) | smooth(angle=45) | group("akshar_dwar/crown")
 
-# Radial stone filigree spokes + beaded lotus spheres connecting inner & outer arch rings!
+# Twin flanking rooftop miniature Chhatri shrines crowning the center cornice shoulders (EXACT ropu7g.jpg!)
+_mc_b = box(1.12, 1.12, 0.65, z0=7.78) | bevel(top_rim, 0.06, segs=1)
+_mc_c = box(1.28, 1.28, 0.16, z0=8.43) | bevel(bottom_rim, 0.05, segs=1)
+_mc_d = revolve([(0,8.59),(0.52,8.59),(0.48,8.88),(0.26,9.16),(0,9.42)], segs=16)
+_mc_unit = union([_mc_b, _mc_c, _mc_d]) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.58) | smooth(angle=45)
+inst(_mc_unit, at=[(-3.12, 0, 0), (3.12, 0, 0)], group="akshar_dwar/crown", name="mini_chhatris")
+
 _spoke = cyl(0.085, 1.04, segs=10) | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.54) | smooth(angle=45)
 inst(_spoke, at=[(2.22 * cos(pi * i / 8), 0, 7.65 + 2.38 * sin(pi * i / 8)) for i in range(1, 8)], rot=[(0, 90 - i * 22.5, 0) for i in range(1, 8)], group="akshar_dwar/crown", name="crown_spokes")
 _cm_bead = sphere(0.18, segs=12, rings=8) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.54) | smooth(angle=50)
 inst(_cm_bead, at=[(2.22 * cos(pi * i / 8), 0, 7.65 + 2.38 * sin(pi * i / 8)) for i in range(1, 8)], group="akshar_dwar/crown", name="crown_beads")
 
-# Side pierced Makara-Torana mini crowns (X = ±5.35) with radial spokes!
 _sm_out = arc_tube(center=(0, 0, 6.08), rx=1.48, rz=1.55, start=0, end=180, r=0.16)
 _sm_in = arc_tube(center=(0, 0, 6.08), rx=0.92, rz=1.02, start=0, end=180, r=0.12)
-_sm_top = revolve([(0,7.62),(0.30,7.62),(0.24,7.92),(0,8.22)], segs=14)
+_sm_top = revolve([(0,7.62),(0.30,7.62),(0.24,7.92),(0,8.22)], segs=16)
 _sm_unit = union([_sm_out, _sm_in, _sm_top]) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.56) | smooth(angle=45)
 inst(_sm_unit, at=[(-5.35, 0, 0), (5.35, 0, 0)], group="akshar_dwar/crown", name="side_crowns")
 _sm_sp = cyl(0.06, 0.56, segs=8) | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.54)

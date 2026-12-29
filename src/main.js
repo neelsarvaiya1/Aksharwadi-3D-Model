@@ -31,7 +31,7 @@ let gpuInfo = null;
 let governor = null;
 let activeEngine = null;
 let engineKind = 'three';
-let currentMood = 'sunset';
+let currentMood = 'sunny';
 let currentPresetId = 'drone';
 let audioEnabled = false;
 let devoteesVisible = false;
@@ -71,12 +71,15 @@ function selectMood(moodId) {
   currentMood = moodId;
   document.querySelectorAll('.mood-btn').forEach((b) => b.classList.remove('active'));
   document.getElementById(`btn-mood-${moodId}`)?.classList.add('active');
+  const sunVal = document.getElementById('sun-val');
+  if (sunVal) sunVal.textContent = 'Auto';
+  activeEngine?.setSunElevationOverride?.(null);
   activeEngine?.setMood(moodId);
 }
 
 async function mountEngine(kind) {
   overlay.classList.remove('hidden');
-  setProgress(0.1, kind === 'babylon' ? 'Loading Babylon.js 9 WebGPU engine…' : 'Initializing Three.js v2 engine…');
+  setProgress(0.1, kind === 'babylon' ? 'Loading Babylon.js 9 WebGPU engine…' : 'Initializing Three.js v3 engine…');
 
   try {
     if (activeEngine) {
@@ -103,6 +106,8 @@ async function mountEngine(kind) {
     if (activeEngine.mood !== currentMood) activeEngine.setMood(currentMood);
     activeEngine.setCameraPreset(currentPresetId, true);
     activeEngine.setDevoteesVisible?.(devoteesVisible);
+    const windSlider = document.getElementById('slider-wind');
+    if (windSlider) activeEngine.setWindMultiplier?.(Number(windSlider.value));
     const hwLabel = gpuInfo.isSoftware
       ? 'Software WebGL2 fallback'
       : gpuInfo.webgpuAvailable
@@ -175,6 +180,23 @@ for (const m of MOOD_IDS) {
   document.getElementById(`btn-mood-${m}`)?.addEventListener('click', () => selectMood(m));
 }
 
+// Live physics sliders (Wind Speed & Sun Elevation)
+const windSlider = document.getElementById('slider-wind');
+const windVal = document.getElementById('wind-val');
+windSlider?.addEventListener('input', () => {
+  const v = Number(windSlider.value);
+  if (windVal) windVal.textContent = `${v.toFixed(1)}×`;
+  activeEngine?.setWindMultiplier?.(v);
+});
+
+const sunSlider = document.getElementById('slider-sun');
+const sunVal = document.getElementById('sun-val');
+sunSlider?.addEventListener('input', () => {
+  const deg = Number(sunSlider.value);
+  if (sunVal) sunVal.textContent = `${deg}°`;
+  activeEngine?.setSunElevationOverride?.(deg);
+});
+
 document.getElementById('btn-engine-three').addEventListener('click', () => {
   if (engineKind !== 'three') mountEngine('three');
 });
@@ -232,7 +254,7 @@ if (joystick && joystickKnob) {
 window.addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
   const num = Number(e.key);
-  if (num >= 1 && num <= CAMERA_PRESETS.length) selectPreset(CAMERA_PRESETS[num - 1].id);
+  if (num >= 1 && num <= Math.min(9, CAMERA_PRESETS.length)) selectPreset(CAMERA_PRESETS[num - 1].id);
   else if (e.code === 'KeyO') orbitToggle.click();
 });
 
@@ -249,6 +271,6 @@ async function bootstrap() {
 }
 
 bootstrap().catch((err) => {
-  console.error('Failed to launch Aksharwadi v2 replica:', err);
+  console.error('Failed to launch Aksharwadi v3 replica:', err);
   loaderStatus.textContent = `Error: ${err.message}`;
 });
