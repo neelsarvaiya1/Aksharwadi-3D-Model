@@ -192,23 +192,23 @@ export const SKY_MOODS = Object.freeze({
     sunIntensity: 0.52,
     zenithColor: 0x050918,
     midSkyColor: 0x0c1532,
-    horizonColor: 0x1f284a,
-    groundColor: 0x0e1222,
-    mieColor: 0x3b4d7c,
-    mieStrength: 0.25,
+    horizonColor: 0x232a4f,
+    groundColor: 0x16121b,
+    mieColor: 0x5c5b8c,
+    mieStrength: 0.28,
     sunDiscIntensity: 0.0,
     cloudCoverage: 0.26,
     cloudDensity: 0.42,
-    cloudColor: 0x2d3b62,
+    cloudColor: 0x333f68,
     cloudShadowColor: 0x0b1024,
     cloudSpeed: 0.007,
     starOpacity: 1.0,
     moonOpacity: 1.0,
-    fogColor: 0x121933,
-    fogDensity: 0.0037,
-    hemiSky: 0x2e3f72,
-    hemiGround: 0x2b1f14,
-    hemiIntensity: 0.52,
+    fogColor: 0x131934,
+    fogDensity: 0.0036,
+    hemiSky: 0x324278,
+    hemiGround: 0x3b2618,
+    hemiIntensity: 0.54,
     exposure: 1.12,
     bloomStrength: 0.24,
     ledAccentColor: 0xff459f,
@@ -438,7 +438,7 @@ export function createPhysicalSkyDome(initialMood = 'sunny') {
     uTime: { value: 0 },
   };
 
-  const geometry = new THREE.SphereGeometry(320, 48, 24);
+  const geometry = new THREE.SphereGeometry(950, 48, 24);
   const material = new THREE.ShaderMaterial({
     vertexShader: SKY_VERT,
     fragmentShader: SKY_FRAG,
@@ -459,6 +459,8 @@ export function createPhysicalSkyDome(initialMood = 'sunny') {
   let targetCfg = startCfg;
   let cloudSpeed = startCfg.cloudSpeed;
   let lastElapsed = 0;
+  let hasSunOverride = false;
+  const overrideSunDir = new THREE.Vector3();
 
   const targetSunDir = sunDirVec.clone();
   const targetZenith = new THREE.Color(startCfg.zenithColor);
@@ -469,10 +471,33 @@ export function createPhysicalSkyDome(initialMood = 'sunny') {
   const targetCloud = new THREE.Color(startCfg.cloudColor);
   const targetCloudShadow = new THREE.Color(startCfg.cloudShadowColor);
 
+  function setSunDirectionOverride(dir) {
+    if (!dir) {
+      clearSunDirectionOverride();
+      return;
+    }
+    if (Array.isArray(dir)) {
+      overrideSunDir.set(dir[0], dir[1], dir[2]);
+    } else {
+      overrideSunDir.copy(dir);
+    }
+    if (overrideSunDir.lengthSq() < 1e-8) return;
+    overrideSunDir.normalize();
+    hasSunOverride = true;
+    targetSunDir.copy(overrideSunDir);
+    uniforms.uSunDir.value.copy(overrideSunDir);
+  }
+
+  function clearSunDirectionOverride() {
+    hasSunOverride = false;
+    targetSunDir.set(...targetCfg.sunDir).normalize();
+  }
+
   function setMood(moodId, immediate = false) {
     const cfg = SKY_MOODS[moodId] || SKY_MOODS.sunny;
     currentMoodId = cfg.id;
     targetCfg = cfg;
+    hasSunOverride = false;
 
     targetSunDir.set(...cfg.sunDir).normalize();
     targetZenith.setHex(cfg.zenithColor);
@@ -511,7 +536,12 @@ export function createPhysicalSkyDome(initialMood = 'sunny') {
 
     // Smooth atmospheric cross-fade when switching moods
     const blend = 1.0 - Math.exp(-3.2 * (dt > 0 ? dt : 0.016));
-    uniforms.uSunDir.value.lerp(targetSunDir, blend).normalize();
+    if (hasSunOverride) {
+      targetSunDir.copy(overrideSunDir);
+      uniforms.uSunDir.value.copy(overrideSunDir);
+    } else {
+      uniforms.uSunDir.value.lerp(targetSunDir, blend).normalize();
+    }
     uniforms.uZenithColor.value.lerp(targetZenith, blend);
     uniforms.uMidSkyColor.value.lerp(targetMid, blend);
     uniforms.uHorizonColor.value.lerp(targetHorizon, blend);
@@ -541,6 +571,9 @@ export function createPhysicalSkyDome(initialMood = 'sunny') {
     mesh,
     uniforms,
     setMood,
+    setSunDirectionOverride,
+    clearSunDirectionOverride,
+    isSunDirectionOverridden: () => hasSunOverride,
     update,
     getMood: () => currentMoodId,
     getSunDirection: () => uniforms.uSunDir.value.clone(),

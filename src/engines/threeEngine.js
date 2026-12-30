@@ -1,13 +1,14 @@
 /**
- * Aksharwadi BAPS Mandir (Bhavnagar) v3 — Photorealistic Flagship Three.js Engine
- * Upgrades:
- *   - 9 watertight Sculta-3D v3 GLBs (incl. NEW arched terracotta-pink campus_colonnade_bay.glb!)
- *   - ZERO interior glare / volumetric sunbeams removed; crisp 3-point key lighting & tight PCFSoft shadows
- *   - 1024px layered rock/paver PBR + bumpMap + normalMap + applySandstoneLayering() + brushedGold Nilkanth Varni
- *   - Full GPU-instanced biophilic foliage (alpha-cutout leaf cards, feathered palms, sculpted parterres, pots, benches)
- *   - Contoured multi-part scooters, orange cones, window-gridded Bhavnagar apartments & curtain-wall glass towers
- *   - GLSL realistic water ripple simulation, coastal wind field, bell pendulum sway & falling petals
- *   - TRUE FREE-ROAM CAMERA: upward look, Q/E fly, WASD/joystick stairs, double-tap raycast focus & ground safety
+ * Aksharwadi BAPS Mandir (Bhavnagar) v4 — Official-Scale Flagship Three.js Engine
+ * 100% Three.js matching verified BAPS 2006 Vicharan specs:
+ *   - Peak height ~24.4 m (80 ft), footprint 51.5 × 39.0 m (169 × 128 ft)
+ *   - 5 Shikhars, 12 Domes (1 main + 6 large + 5 small), 136 Carved Pillars, 136 Torana Arches
+ *   - 20 Gavaksh windows, 21 Jharukha balconies, 125 Sculta-3D relief figures (61 + 40 + 24)
+ *   - 14 Swallow-tailed 5-stripe (3 red, 2 white) BAPS Dhwaja flags (emblem on Mula-Shikhar only)
+ *   - 152 GPU-instanced terracotta clay diyas + bloom-safe flickering teardrop flames (Aarti Night)
+ *   - Procedural Web Audio aarti ambience (bells + shankh + manjra + coastal breeze)
+ *   - Unlimited free-roam walkthrough & zoom (0.15 m – 500 m, Ghost/Free-Fly toggle, Q/E fly, double-tap focus)
+ *   - Tap-to-learn 3D-to-2D projected hotspot anchors & smooth Guided Darshan Tour camera flights
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -54,14 +55,22 @@ import {
   WALKWAY_Y,
   DECK_Y,
   SOFFIT_Y,
+  REAR_SHIFT_Z,
+  MANDIR_BOUNDS,
+  COMPOUND_BOUNDS,
   AKSHAR_DWAR_POS,
   NILKANTH_VARNI_POS,
   COLUMN_POSITIONS,
   TORANA_PLACEMENTS,
+  GAVAKSH_PLACEMENTS,
+  JHARUKHA_PLACEMENTS,
+  MURTI_PLACEMENTS,
   JAALI_PLACEMENTS,
   COLONNADE_BAY_PLACEMENTS,
+  CHHATRI_POSITIONS,
   DHWAJA_POLES,
-  BRONZE_STATUE_POSITIONS,
+  DIYA_PLACEMENTS,
+  SAINT_STATUE_POSITIONS,
   SANCTUM_LIGHTS,
   UPLIGHT_POSITIONS,
   PALM_POSITIONS,
@@ -69,7 +78,55 @@ import {
   CANOPY_TREE_POSITIONS,
   BOLLARD_POSITIONS,
   CAMERA_PRESETS,
+  HOTSPOT_ANCHORS,
 } from '../templeLayout.js';
+
+/**
+ * Builds a V-notched swallow-tail BAPS dhwaja pennant geometry anchored at hoist edge x = 0.
+ * Fly extends along +X to `width`, height centered around y = 0 (`-height/2 .. +height/2`).
+ */
+function createSwallowTailFlagGeometry(width = 2.6, height = 1.05, segX = 24, segY = 8) {
+  const positions = [];
+  const uvs = [];
+  const indices = [];
+  const notchDepth = width * 0.34;
+
+  for (let iy = 0; iy <= segY; iy++) {
+    const v = iy / segY; // 0 bottom .. 1 top
+    const distFromCenter = Math.abs(v - 0.5) * 2.0; // 0 at center notch .. 1 at top/bottom tips
+    // Slight graceful taper toward tips plus V-notch swallow-tail cutout along fly edge
+    const xMax = width - notchDepth * (1.0 - distFromCenter);
+    const yHalf = (height * 0.5) * (1.0 - 0.08 * (1.0 - distFromCenter));
+    const y = (v - 0.5) * 2.0 * yHalf;
+
+    for (let ix = 0; ix <= segX; ix++) {
+      const u = ix / segX;
+      const x = u * xMax;
+      // Gently taper vertical span from hoist (1.0) to fly tip (0.86)
+      const yTaper = y * (1.0 - 0.14 * u);
+      positions.push(x, yTaper, 0);
+      uvs.push(u, v);
+    }
+  }
+
+  const stride = segX + 1;
+  for (let iy = 0; iy < segY; iy++) {
+    for (let ix = 0; ix < segX; ix++) {
+      const a = iy * stride + ix;
+      const b = a + 1;
+      const c = (iy + 1) * stride + ix;
+      const d = c + 1;
+      indices.push(a, b, d, a, d, c);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
 
 export class ThreeTempleEngine {
   constructor(container, gpuInfo, governor) {
@@ -81,6 +138,8 @@ export class ThreeTempleEngine {
     this.mood = 'sunny';
     this.currentPresetId = 'drone';
     this.autoOrbit = false;
+    this.ghostMode = false;
+    this.hotspotsVisible = false;
     this.clock = new THREE.Clock();
     this.elapsed = 0;
 
@@ -88,11 +147,16 @@ export class ThreeTempleEngine {
     this.windMultiplier = 1.0;
     this.sunElevationOverride = null;
 
+    // External UI hook (pauses/stops Guided Tour when user grabs camera)
+    this.onUserControlStart = null;
+
     // Animated world refs
     this.flagUniforms = [];
     this.flickerLights = [];
     this.bollardGlows = [];
     this.uplights = [];
+    this.diyaGlowLights = [];
+    this.diyaFlameUniforms = null;
     this.waterSurfaces = [];
     this.hangingBells = [];
     this.foliage = null;
@@ -114,6 +178,25 @@ export class ThreeTempleEngine {
     this._lastTapTime = 0;
     this._lastTapPos = { x: 0, y: 0 };
     this._pointerDownPos = { x: 0, y: 0 };
+    this._projVec = new THREE.Vector3();
+    this._wasElevated = false;
+    this._archStats = {
+      peakHeightM: MANDIR_BOUNDS.peakHeight,
+      lengthM: MANDIR_BOUNDS.length,
+      widthM: MANDIR_BOUNDS.width,
+      shikhars: 5,
+      domes: 12,
+      pillars: 0,
+      toranas: 0,
+      gavakshs: 0,
+      jharukhas: 0,
+      murtis: 0,
+      murtisPillar: 0,
+      murtisMandovar: 0,
+      murtisGhummat: 0,
+      dhwajas: 0,
+      diyas: 0,
+    };
 
     // WebGL2 Renderer
     const preset = this.governor.preset;
@@ -135,34 +218,40 @@ export class ThreeTempleEngine {
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.FogExp2(0xd4e5f4, 0.0019);
 
+    // Wide clip range for 0.15 m macro inspection up to 500 m sky aerials
     this.camera = new THREE.PerspectiveCamera(
       46,
       Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight),
-      0.15,
-      480
+      0.05,
+      1600
     );
     const p0 = CAMERA_PRESETS[0];
     this.camera.position.set(...p0.position);
 
-    // True Free-Roam OrbitControls (unrestricted zoom, upward look, screen-space pan!)
+    // Unrestricted Free-Roam OrbitControls
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.target.set(...p0.target);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.07;
     this.controls.enablePan = true;
     this.controls.screenSpacePanning = true;
-    this.controls.panSpeed = 1.15;
-    this.controls.zoomSpeed = 1.25;
-    this.controls.minDistance = 0.6;
-    this.controls.maxDistance = 260;
-    this.controls.maxPolarAngle = Math.PI * 0.86; // allows looking UP at shikhars & Nilkanth Varni!
+    this.controls.panSpeed = 1.2;
+    this.controls.zoomSpeed = 1.3;
+    this.controls.minDistance = 0.15;
+    this.controls.maxDistance = 500;
+    this.controls.maxPolarAngle = Math.PI;
     this.controls.addEventListener('start', () => {
-      this.camAnim = null;
+      if (this.camAnim) {
+        const cb = this.camAnim.onCancel;
+        this.camAnim = null;
+        cb?.();
+      }
       this.autoOrbit = false;
+      this.onUserControlStart?.();
     });
     this.controls.update();
 
-    // Subtle crisp post-processing (high threshold so stone never glows/washes out!)
+    // Subtle crisp post-processing (high threshold so clay diyas stay warm without washout!)
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.bloomPass = new UnrealBloomPass(
@@ -183,7 +272,7 @@ export class ThreeTempleEngine {
     this.textures = getPBRTextures(Math.min(preset.anisotropy, this.renderer.capabilities.getMaxAnisotropy()));
     this.materials = this._createMaterials();
 
-    // Physical Sky Dome + 3D Saurashtra Terrain (NO volumetric sunbeams!)
+    // Physical Sky Dome (r=950, centered on camera every frame) + 3D Saurashtra Terrain
     this.skyDome = createPhysicalSkyDome('sunny');
     this.scene.add(this.skyDome.mesh);
     const terrain = createSurroundingTerrain();
@@ -192,13 +281,14 @@ export class ThreeTempleEngine {
 
     this._setupLights();
 
-    // Input & Free-Roam Double-Tap Raycast Focus listeners
+    // Input, blur cleanup & Double-Tap Raycast Focus listeners
     this._onResize = () => this.resize();
     this._onKeyDown = (e) => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
       this.keys.add(e.code);
     };
     this._onKeyUp = (e) => this.keys.delete(e.code);
+    this._onBlur = () => this.keys.clear();
     this._onDblClick = (e) => this._focusAtScreenPoint(e.clientX, e.clientY);
     this._onPointerDown = (e) => {
       this._pointerDownPos.x = e.clientX;
@@ -223,6 +313,7 @@ export class ThreeTempleEngine {
     window.addEventListener('resize', this._onResize);
     window.addEventListener('keydown', this._onKeyDown);
     window.addEventListener('keyup', this._onKeyUp);
+    window.addEventListener('blur', this._onBlur);
     this.renderer.domElement.addEventListener('dblclick', this._onDblClick);
     this.renderer.domElement.addEventListener('pointerdown', this._onPointerDown);
     this.renderer.domElement.addEventListener('pointerup', this._onPointerUp);
@@ -239,13 +330,16 @@ export class ThreeTempleEngine {
     if (!hits.length) return;
     const hitPt = hits[0].point.clone();
     const curDist = this.camera.position.distanceTo(hitPt);
-    const desiredDist = THREE.MathUtils.clamp(curDist * 0.52, 2.2, 22.0);
+    const desiredDist = THREE.MathUtils.clamp(curDist * 0.50, 0.35, 120.0);
     const dir = this.camera.position.clone().sub(hitPt).normalize();
     const toPos = hitPt.clone().addScaledVector(dir, desiredDist);
-    const floorY = getWalkableGroundY(toPos.x, toPos.z) + 0.45;
-    if (toPos.y < floorY) toPos.y = floorY;
+    if (!this.ghostMode) {
+      const floorY = getWalkableGroundY(toPos.x, toPos.z) + 0.35;
+      if (toPos.y < floorY) toPos.y = floorY;
+    }
 
     this.autoOrbit = false;
+    this.onUserControlStart?.();
     this.camAnim = {
       t: 0,
       dur: 0.72,
@@ -255,6 +349,8 @@ export class ThreeTempleEngine {
       toTarget: hitPt,
       fromFov: this.camera.fov,
       toFov: this.camera.fov,
+      onDone: null,
+      onCancel: null,
     };
   }
 
@@ -262,7 +358,7 @@ export class ThreeTempleEngine {
     const t = this.textures;
 
     const sandstoneOchre = new THREE.MeshStandardMaterial({
-      color: 0xfbf4ec,
+      color: 0xfbf2eb,
       map: t.sandstoneOchre.map,
       normalMap: t.sandstoneOchre.normalMap,
       normalScale: new THREE.Vector2(1.25, 1.25),
@@ -318,6 +414,21 @@ export class ThreeTempleEngine {
       sandstonePink,
       sandstoneDark,
       sandstoneWarm,
+      clayTerracotta: new THREE.MeshStandardMaterial({
+        color: 0xa44c2b,
+        roughness: 0.86,
+        metalness: 0.0,
+      }),
+      lampOil: new THREE.MeshStandardMaterial({
+        color: 0x241406,
+        roughness: 0.14,
+        metalness: 0.10,
+      }),
+      darkCavity: new THREE.MeshStandardMaterial({
+        color: 0x2d1d16,
+        roughness: 0.92,
+        metalness: 0.0,
+      }),
       marble: new THREE.MeshPhysicalMaterial({
         color: 0xfffdf8,
         map: t.marble.map,
@@ -347,7 +458,6 @@ export class ThreeTempleEngine {
         metalness: 0.92,
         roughness: 0.18,
       }),
-      // Museum-grade brushed 24K gold for Nilkanth Varni & kalashas (zero orange blowout!)
       gold: new THREE.MeshPhysicalMaterial({
         color: 0xf0c454,
         map: t.brushedGold?.map || null,
@@ -373,7 +483,6 @@ export class ThreeTempleEngine {
         roughness: 0.72,
         metalness: 0.04,
       }),
-      // Calm golden shrine accent (no blinding emissive glare!)
       prabha: new THREE.MeshStandardMaterial({
         color: 0xe6b450,
         metalness: 0.90,
@@ -428,7 +537,13 @@ export class ThreeTempleEngine {
     let baseMat;
     if (forceTerra) {
       baseMat = /dark/.test(name) ? this.materials.sandstoneDark : this.materials.sandstonePink;
-    } else if (/gold|kalash|diya/.test(name)) {
+    } else if (/lamp_oil|oil_dark/.test(name)) {
+      baseMat = this.materials.lampOil;
+    } else if (/clay_terracotta|terracotta/.test(name)) {
+      baseMat = this.materials.clayTerracotta;
+    } else if (/cavity|aperture|recess/.test(name)) {
+      baseMat = this.materials.darkCavity;
+    } else if (/gold|kalash|diya_stand|brass_diya/.test(name)) {
       baseMat = this.materials.gold;
     } else if (/prabha|saffron_glow/.test(name)) {
       baseMat = this.materials.prabha;
@@ -467,24 +582,23 @@ export class ThreeTempleEngine {
     } else {
       mesh.material = baseMat;
     }
-    mesh.castShadow = true;
+    mesh.castShadow = !/clay_terracotta|lamp_oil/.test(name);
     mesh.receiveShadow = true;
   }
 
   _setupLights() {
-    // Ground-bounce Bhavnagar hemisphere fill
     this.hemiLight = new THREE.HemisphereLight(0x8cc2f2, 0xa6896d, 0.95);
     this.scene.add(this.hemiLight);
 
-    // Primary crisp architectural key light w/ tight shadow frustum
+    // Tight architectural key light covering full 51.5 × 39.0 m v4 mandir + front forecourt
     this.sunLight = new THREE.DirectionalLight(0xfff4df, 3.05);
     this.sunLight.position.set(44, 68, 52);
     this.sunLight.castShadow = true;
     const sSize = Math.min(2048, this.governor.preset.shadowSize);
     this.sunLight.shadow.mapSize.set(sSize, sSize);
-    this.sunLight.shadow.camera.near = 12;
-    this.sunLight.shadow.camera.far = 230;
-    const d = 68;
+    this.sunLight.shadow.camera.near = 10;
+    this.sunLight.shadow.camera.far = 250;
+    const d = 80;
     this.sunLight.shadow.camera.left = -d;
     this.sunLight.shadow.camera.right = d;
     this.sunLight.shadow.camera.top = d;
@@ -493,12 +607,10 @@ export class ThreeTempleEngine {
     this.sunLight.shadow.normalBias = 0.04;
     this.scene.add(this.sunLight);
 
-    // Cool sky-bounce rim/fill light so shaded carvings retain razor relief
     this.fillLight = new THREE.DirectionalLight(0x9ac4f0, 0.58);
     this.fillLight.position.set(-48, 28, -50);
     this.scene.add(this.fillLight);
 
-    // Soft glare-free sanctum fill lights (zero outward washout!)
     for (const cfg of SANCTUM_LIGHTS) {
       const pt = new THREE.PointLight(cfg.color, cfg.intensity * 0.25, cfg.distance, 1.8);
       pt.position.set(cfg.x, cfg.y, cfg.z);
@@ -508,10 +620,26 @@ export class ThreeTempleEngine {
     }
 
     for (const [x, y, z] of UPLIGHT_POSITIONS) {
-      const ul = new THREE.PointLight(0xffaa4d, 0, 24, 1.6);
+      const ul = new THREE.PointLight(0xffaa4d, 0, 26, 1.6);
       ul.position.set(x, y, z);
       this.scene.add(ul);
       this.uplights.push(ul);
+    }
+
+    // Soft localized warm amber pools along steps, Nilkanth Varni & Akshar Dwar for Aarti Night
+    const diyaPoolAnchors = [
+      [0, 1.8, 21.8, 12],
+      [-5.2, 1.5, 22.0, 9],
+      [5.2, 1.5, 22.0, 9],
+      [0, 2.2, 30.0, 14],
+      [0, 2.2, 59.5, 13],
+      [0, 1.8, -33.5, 12],
+    ];
+    for (const [x, y, z, dist] of diyaPoolAnchors) {
+      const dl = new THREE.PointLight(0xff9d3a, 0, dist, 1.9);
+      dl.position.set(x, y, z);
+      this.scene.add(dl);
+      this.diyaGlowLights.push(dl);
     }
   }
 
@@ -527,6 +655,10 @@ export class ThreeTempleEngine {
       'akshar_dwar',
       'parikrama_chhatri',
       'campus_colonnade_bay',
+      'carved_figure',
+      'gavaksh',
+      'jharukha',
+      'clay_lamp_saucer',
     ];
 
     let loadedCount = 0;
@@ -541,18 +673,17 @@ export class ThreeTempleEngine {
     );
 
     const templeRoot = new THREE.Group();
-    templeRoot.name = 'aksharwadi_mandir_v3';
+    templeRoot.name = 'aksharwadi_mandir_v4';
     this.scene.add(templeRoot);
 
-    // 1. Hero static Sculta-3D v3 Mandir modules
+    // 1. Static hero Sculta-3D v4 Mandir modules (24.4 m peak, 51.5 × 39.0 m, 5 shikhars, 12 domes)
     for (const key of ['jagati_plinth', 'mandir_superstructure', 'garbhagruha_sinhasan']) {
       const root = assets[key];
       const uvScale = key === 'jagati_plinth' ? 0.16 : 0.26;
       root.traverse((obj) => {
         if (obj.isMesh) {
           this._upgradeMeshMaterial(obj, uvScale);
-          // Collect hanging bells for gentle wind pendulum simulation
-          if (key === 'garbhagruha_sinhasan' && /bell|ghanta/i.test(obj.name)) {
+          if (key === 'garbhagruha_sinhasan' && /ghanta|bell/i.test(obj.name)) {
             this.hangingBells.push(obj);
           }
         }
@@ -561,33 +692,91 @@ export class ThreeTempleEngine {
       this.pickableMeshes.push(root);
     }
 
-    // 2. GPU-Instanced 12-Fluted Carved Columns, 7-Lobed Toranas & Rear Slotted Balustrades
+    // 2. Exact GPU-Instanced BAPS Counts:
+    //    136 Carved Pillars + 136 Torana Arches + 20 Gavakshs + 21 Jharukhas + 125 Murtis (61+40+24)!
     this._addInstancedProto(
       assets.carved_column,
       COLUMN_POSITIONS.map(([cx, cz]) => ({ x: cx, y: DECK_Y, z: cz, rotY: 0, sx: 1 })),
       0.48,
-      'colonnade_instanced',
+      'colonnade_136_pillars',
       templeRoot
     );
     this._addInstancedProto(
       assets.torana_arch,
-      TORANA_PLACEMENTS.map((p) => ({ x: p.x, y: SOFFIT_Y, z: p.z, rotY: p.rotY || 0, sx: p.sx || 1 })),
+      TORANA_PLACEMENTS.map((p) => ({
+        x: p.x,
+        y: p.y ?? SOFFIT_Y,
+        z: p.z,
+        rotY: p.rotY || 0,
+        sx: p.sx || 1,
+        sz: p.sz || 1,
+      })),
       0.52,
-      'toranas_instanced',
+      'toranas_136_arches',
+      templeRoot
+    );
+    this._addInstancedProto(
+      assets.gavaksh,
+      GAVAKSH_PLACEMENTS.map((p) => ({
+        x: p.x,
+        y: p.y,
+        z: p.z,
+        rotY: p.rotY || 0,
+        scale: p.scale || 1,
+      })),
+      0.65,
+      'gavaksh_20_windows',
+      templeRoot
+    );
+    this._addInstancedProto(
+      assets.jharukha,
+      JHARUKHA_PLACEMENTS.map((p) => ({
+        x: p.x,
+        y: p.y,
+        z: p.z,
+        rotY: p.rotY || 0,
+        scale: p.scale || 1,
+      })),
+      0.60,
+      'jharukha_21_balconies',
+      templeRoot
+    );
+    this._addInstancedProto(
+      assets.carved_figure,
+      MURTI_PLACEMENTS.map((p) => ({
+        x: p.x,
+        y: p.y,
+        z: p.z,
+        rotY: p.rotY || 0,
+        rotX: p.rotX || 0,
+        scale: p.scale || 1,
+      })),
+      0.72,
+      'murtis_125_reliefs',
       templeRoot
     );
     this._addInstancedProto(
       assets.jaali_screen,
-      JAALI_PLACEMENTS.map((p) => ({ x: p.x, y: DECK_Y, z: p.z, rotY: p.rotY || 0, sx: p.sx || 1 })),
+      JAALI_PLACEMENTS.map((p) => ({ x: p.x, y: p.y ?? DECK_Y, z: p.z, rotY: p.rotY || 0, sx: p.sx || 1 })),
       0.62,
       'rear_balustrade_instanced',
       templeRoot
     );
 
-    // 3. Tasteful Twilight/Night Pink-Magenta LED Cornice Strip (strictly OFF during Sunny/Overcast!)
+    // Track exact runtime architectural stats
+    this._archStats.pillars = COLUMN_POSITIONS.length;
+    this._archStats.toranas = TORANA_PLACEMENTS.length;
+    this._archStats.gavakshs = GAVAKSH_PLACEMENTS.length;
+    this._archStats.jharukhas = JHARUKHA_PLACEMENTS.length;
+    this._archStats.murtis = MURTI_PLACEMENTS.length;
+    this._archStats.murtisPillar = MURTI_PLACEMENTS.filter((m) => m.group === 'pillar').length;
+    this._archStats.murtisMandovar = MURTI_PLACEMENTS.filter((m) => m.group === 'mandovar').length;
+    this._archStats.murtisGhummat = MURTI_PLACEMENTS.filter((m) => m.group === 'ghummat').length;
+
+    // 3. Tasteful Twilight/Night Pink-Magenta LED Cornice wrapping v4 Mandir roofline
     this._addMagentaLedCornice(templeRoot);
 
-    // 4. Free-Standing Open Triple-Arched AKSHAR DWAR + Suspended "अक्षर द्वार" Plaque
+    // 4. Free-Standing Triple-Arched AKSHAR DWAR + Suspended "अक्षर द्वार" Plaque
     const aksharDwar = assets.akshar_dwar;
     aksharDwar.traverse((obj) => {
       if (obj.isMesh) this._upgradeMeshMaterial(obj, 0.28);
@@ -600,13 +789,13 @@ export class ThreeTempleEngine {
     plaque.position.set(AKSHAR_DWAR_POS[0], WALKWAY_Y + 4.95, AKSHAR_DWAR_POS[2]);
     this.scene.add(plaque);
 
-    // 5. Ultra-Crisp v3 Golden Nilkanth Varni Murti + 4 Bronze Saint Statues
+    // 5. Golden Nilkanth Varni Murti + 4 Bronze Saint Statues
     const nilkanth = createNilkanthVarniGroup(this.materials.gold, this.materials.darkStone);
     nilkanth.position.set(...NILKANTH_VARNI_POS);
     this.scene.add(nilkanth);
     this.pickableMeshes.push(nilkanth);
 
-    for (const [sx, sy, sz, rotY] of BRONZE_STATUE_POSITIONS) {
+    for (const [sx, sy, sz, rotY] of SAINT_STATUE_POSITIONS) {
       const st = createBronzeSaintStatue(this.materials.bronze, this.materials.darkStone);
       st.position.set(sx, sy, sz);
       st.rotation.y = rotY;
@@ -620,14 +809,19 @@ export class ThreeTempleEngine {
     sign.rotation.y = -0.36;
     this.scene.add(sign);
 
-    // 7. 5 Animated Waving BAPS Dhwaja Flags atop all 5 Shikhars
-    this._addDhwajaFlags();
+    // 7. 14 Swallow-Tailed 5-Stripe Red/White BAPS Dhwaja Flags + 9 Secondary Brass Masts
+    this._addSwallowTailDhwajaFlags();
+    this._archStats.dhwajas = DHWAJA_POLES.length;
 
-    // 8. Non-Boxy Campus Grounds, Arched Colonnades, Chhatris, Contoured Scooters & Textured Skyline
+    // 8. 152 GPU-Instanced Terracotta Clay Diyas + Flickering Bloom-Safe Teardrop Flames
+    this._addClayDiyas(assets.clay_lamp_saucer);
+    this._archStats.diyas = DIYA_PLACEMENTS.length;
+
+    // 9. Campus Grounds (rear shifted -12m!), Arched Colonnades, Chhatris, Scooters & Bhavnagar Skyline
     this._buildFullCampus(assets.parikrama_chhatri, assets.campus_colonnade_bay);
 
-    // 9. GPU-Instanced Biophilic Foliage, Feathered Palms, Potted Nursery Palms, Parterres & Benches
-    const leafScale = this.governor.preset.id === 'balanced' ? 0.65 : this.governor.preset.id === 'high' ? 0.88 : 1.0;
+    // 10. GPU-Instanced Biophilic Foliage, Feathered Palms, Potted Nursery Palms, Parterres & Benches
+    const leafScale = this.governor.preset.id === 'eco' ? 0.45 : this.governor.preset.id === 'balanced' ? 0.65 : this.governor.preset.id === 'high' ? 0.88 : 1.0;
     this.foliage = createBiophilicCampusFoliage(this.textures, {
       walkwayY: WALKWAY_Y,
       palmPositions: PALM_POSITIONS,
@@ -638,7 +832,7 @@ export class ThreeTempleEngine {
     });
     this.scene.add(this.foliage.group);
 
-    // 10. Subtle Interior Particles (no glare!), Tumbling Blossom Petals, Birds & Optional Devotees
+    // 11. Subtle Interior Particles, Tumbling Blossom Petals, Birds & Optional Devotees
     this.particles = createTempleParticles(Math.max(100, Math.floor(this.governor.preset.dustCount * 0.9)), this.mood);
     this.scene.add(this.particles.group);
 
@@ -672,13 +866,15 @@ export class ThreeTempleEngine {
     const mat = new THREE.Matrix4();
     for (const src of meshes) {
       const inst = new THREE.InstancedMesh(src.geometry, src.material, transforms.length);
-      inst.castShadow = true;
-      inst.receiveShadow = true;
+      inst.name = `${groupName}_${src.name || 'part'}`;
+      inst.castShadow = src.castShadow;
+      inst.receiveShadow = src.receiveShadow;
       for (let i = 0; i < transforms.length; i++) {
         const t = transforms[i];
         dummy.position.set(t.x, t.y, t.z);
-        dummy.rotation.set(0, t.rotY || 0, 0);
-        dummy.scale.set(t.sx || 1, 1, 1);
+        dummy.rotation.set(t.rotX || 0, t.rotY || 0, 0);
+        const s = t.scale ?? 1;
+        dummy.scale.set(t.sx ?? s, s, t.sz ?? s);
         dummy.updateMatrix();
         mat.multiplyMatrices(dummy.matrix, src.matrixWorld);
         inst.setMatrixAt(i, mat);
@@ -697,74 +893,215 @@ export class ThreeTempleEngine {
       emissiveIntensity: 0.0,
       roughness: 0.2,
     });
+    // Wraps exact v4 roof deck edge (X: ±19.05, Z: -32.15..+15.45)
+    const minX = -19.05;
+    const maxX = 19.05;
+    const minZ = MANDIR_BOUNDS.minZ + 0.35; // -32.15
+    const maxZ = 15.45;
+    const w = maxX - minX;
+    const d = maxZ - minZ;
+    const cz = (minZ + maxZ) * 0.5;
+    const y = 8.22;
     const edges = [
-      [0, 8.22, 12.66, 29.8, 0.14, 0.16],
-      [0, 8.22, -19.26, 29.8, 0.14, 0.16],
-      [-14.86, 8.22, -3.3, 0.16, 0.14, 32.0],
-      [14.86, 8.22, -3.3, 0.16, 0.14, 32.0],
+      [0, y, maxZ, w, 0.14, 0.16],
+      [0, y, minZ, w, 0.14, 0.16],
+      [minX, y, cz, 0.16, 0.14, d],
+      [maxX, y, cz, 0.16, 0.14, d],
     ];
-    for (const [x, y, z, w, h, d] of edges) {
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), this.ledStripMat);
-      bar.position.set(x, y, z);
+    for (const [x, py, z, bw, bh, bd] of edges) {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), this.ledStripMat);
+      bar.position.set(x, py, z);
       parent.add(bar);
     }
   }
 
-  _addDhwajaFlags() {
-    const flagGeo = new THREE.PlaneGeometry(2.8, 1.05, 22, 6);
-    const pos = flagGeo.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      pos.setX(i, pos.getX(i) + 1.4);
-    }
-    flagGeo.computeVertexNormals();
+  _addSwallowTailDhwajaFlags() {
+    const flagGeo = createSwallowTailFlagGeometry(2.65, 1.05, 24, 8);
+    const mastGeo = new THREE.CylinderGeometry(0.032, 0.042, 1.0, 8);
+    const mastMat = new THREE.MeshStandardMaterial({
+      color: 0xc89a42,
+      metalness: 0.90,
+      roughness: 0.26,
+    });
+    const tBarGeo = new THREE.BoxGeometry(0.46, 0.04, 0.04);
 
     for (const pole of DHWAJA_POLES) {
+      // Attach slim brass mast + T-bar finial on the 9 secondary poles that have bakedMast: false
+      if (pole.bakedMast === false && typeof pole.baseY === 'number' && typeof pole.poleTopY === 'number') {
+        const h = Math.max(0.6, pole.poleTopY - pole.baseY);
+        const mast = new THREE.Mesh(mastGeo, mastMat);
+        mast.scale.set(1, h, 1);
+        mast.position.set(pole.x, pole.baseY + h * 0.5, pole.z);
+        this.scene.add(mast);
+
+        const bar = new THREE.Mesh(tBarGeo, mastMat);
+        bar.position.set(pole.x, pole.poleTopY, pole.z);
+        this.scene.add(bar);
+      }
+
       const uTime = { value: 0 };
       const uWind = { value: 1.0 };
-      const uPhase = { value: Math.random() * 10 };
+      const uPhase = { value: Math.random() * 12 };
+      const uHasEmblem = { value: pole.hasEmblem ? 1.0 : 0.0 };
+
       const mat = new THREE.ShaderMaterial({
         side: THREE.DoubleSide,
-        uniforms: { uTime, uWind, uPhase },
+        uniforms: { uTime, uWind, uPhase, uHasEmblem },
         vertexShader: `
           uniform float uTime;
           uniform float uWind;
           uniform float uPhase;
           varying vec2 vUv;
+          varying float vWave;
           void main() {
             vUv = uv;
             vec3 p = position;
-            float env = smoothstep(0.0, 0.9, p.x / 2.8);
+            float env = smoothstep(0.0, 0.9, vUv.x);
             float w = clamp(uWind, 0.15, 3.0);
-            p.z += sin(p.x * 2.6 - uTime * (3.6 + w * 1.4) + uPhase) * (0.14 + 0.11 * w) * env;
-            p.z += cos(p.x * 5.2 - uTime * (6.2 + w * 2.1) + uPhase) * 0.035 * w * env;
-            p.y += cos(p.x * 2.0 - uTime * 3.0 + uPhase) * 0.055 * env;
+            float wave1 = sin(p.x * 2.5 - uTime * (3.6 + w * 1.6) + uPhase);
+            float wave2 = cos(p.x * 5.2 - uTime * (6.1 + w * 2.2) + uPhase + p.y * 2.4);
+            p.z += (wave1 * (0.14 + 0.11 * w) + wave2 * 0.04 * w) * env;
+            p.y += cos(p.x * 2.1 - uTime * 3.0 + uPhase) * 0.055 * env;
+            vWave = wave1 * 0.5 + 0.5;
             gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
           }
         `,
         fragmentShader: `
+          uniform float uHasEmblem;
           varying vec2 vUv;
+          varying float vWave;
           void main() {
-            vec3 whiteBand = vec3(0.97, 0.95, 0.90);
-            vec3 saffron = vec3(0.95, 0.36, 0.09);
-            vec3 crimson = vec3(0.75, 0.13, 0.09);
-            float b = vUv.y;
-            vec3 col = b > 0.62 ? whiteBand : (b > 0.25 ? saffron : crimson);
+            // Official BAPS flag: 5 horizontal stripes (3 red #c21f28, 2 white #f8f5ef)
+            vec3 red = vec3(0.761, 0.122, 0.157);
+            vec3 white = vec3(0.973, 0.961, 0.937);
+            float stripeIdx = floor(clamp(vUv.y, 0.0, 0.999) * 5.0);
+            float isWhite = step(0.5, mod(stripeIdx, 2.0));
+            vec3 col = mix(red, white, isWhite);
+
+            // Crisp white disc fimbriated red on Mula-Shikhar flag (subtle BAPS kalash emblem mark)
+            if (uHasEmblem > 0.5) {
+              vec2 d = (vUv - vec2(0.32, 0.5)) * vec2(1.9, 1.0);
+              float dist = length(d);
+              if (dist < 0.25) {
+                col = dist > 0.205 ? red : white;
+                // Subtle stylized shikhar-lotus emblem silhouette at disc center
+                float spire = step(abs(d.x), mix(0.08, 0.012, clamp((d.y + 0.09) / 0.20, 0.0, 1.0)))
+                  * step(-0.09, d.y) * step(d.y, 0.11);
+                float baseDot = step(abs(d.x), 0.105) * step(-0.115, d.y) * step(d.y, -0.075);
+                if (spire > 0.5 || baseDot > 0.5) col = red;
+              }
+            }
+            // Subtle silk cloth fold shading from wave normal
+            col *= 0.90 + 0.18 * vWave;
             gl_FragColor = vec4(col, 1.0);
           }
         `,
       });
       this.flagUniforms.push({ uTime, uWind });
       const flag = new THREE.Mesh(flagGeo, mat);
-      flag.position.set(pole.x, pole.y - 0.55, pole.z);
-      flag.scale.setScalar(pole.scale);
+      flag.name = `dhwaja_${pole.id || 'flag'}`;
+      flag.position.set(pole.x, pole.y, pole.z);
+      flag.scale.setScalar(pole.scale || 1.0);
       flag.castShadow = true;
       this.scene.add(flag);
     }
   }
 
+  _addClayDiyas(saucerProto) {
+    // 1. 152 GPU-instanced terracotta clay saucers (zero metallic override!)
+    this._addInstancedProto(
+      saucerProto,
+      DIYA_PLACEMENTS.map((d) => ({ x: d.x, y: d.y, z: d.z, rotY: d.rotY || 0, scale: 1.0 })),
+      1.0,
+      'clay_diyas_152',
+      this.scene
+    );
+
+    // 2. 152 bloom-safe AdditiveBlending teardrop flame billboards perched right at each wick spout tip
+    const count = DIYA_PLACEMENTS.length;
+    const baseGeo = new THREE.PlaneGeometry(0.11, 0.18);
+    const instGeo = new THREE.InstancedBufferGeometry();
+    instGeo.index = baseGeo.index;
+    instGeo.attributes.position = baseGeo.attributes.position;
+    instGeo.attributes.uv = baseGeo.attributes.uv;
+
+    const offsets = new Float32Array(count * 3);
+    const seeds = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+      const d = DIYA_PLACEMENTS[i];
+      const ry = d.rotY || 0;
+      // Local spout tip in glTF Y-up is (0, 0.056, +0.086)
+      offsets[i * 3] = d.x + Math.sin(ry) * 0.086;
+      offsets[i * 3 + 1] = d.y + 0.095;
+      offsets[i * 3 + 2] = d.z + Math.cos(ry) * 0.086;
+      seeds[i] = ((i * 1.6180339) % 1.0) * 6.28318;
+    }
+    instGeo.setAttribute('aOffset', new THREE.InstancedBufferAttribute(offsets, 3));
+    instGeo.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seeds, 1));
+    instGeo.instanceCount = count;
+
+    this.diyaFlameUniforms = {
+      uTime: { value: 0 },
+      uIntensity: { value: 0.0 },
+      uWind: { value: new THREE.Vector2(0.0, 0.0) },
+    };
+    const flameMat = new THREE.ShaderMaterial({
+      uniforms: this.diyaFlameUniforms,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: `
+        attribute vec3 aOffset;
+        attribute float aSeed;
+        uniform float uTime;
+        uniform vec2 uWind;
+        varying vec2 vUv;
+        varying float vFlicker;
+        void main() {
+          vUv = uv;
+          float f = 0.86 + 0.14 * sin(uTime * 11.5 + aSeed * 3.1) * cos(uTime * 7.3 + aSeed * 1.7);
+          vFlicker = f;
+          vec3 camRight = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
+          vec3 camUp = vec3(0.0, 1.0, 0.0);
+          float hScale = 0.9 + 0.25 * f;
+          vec3 local = position * vec3(1.0, hScale, 1.0);
+          float sway = (sin(uTime * 6.4 + aSeed * 2.0) * 0.015 + uWind.x * 0.018) * uv.y;
+          vec3 worldPos = aOffset + camRight * (local.x + sway) + camUp * local.y;
+          gl_Position = projectionMatrix * viewMatrix * vec4(worldPos, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uIntensity;
+        varying vec2 vUv;
+        varying float vFlicker;
+        void main() {
+          if (uIntensity < 0.01) discard;
+          vec2 p = vUv - vec2(0.5, 0.24);
+          // Teardrop flame silhouette
+          float taper = mix(1.0, 2.35, clamp(vUv.y, 0.0, 1.0));
+          float d = length(vec2(p.x * taper, p.y * 1.3));
+          float core = smoothstep(0.28, 0.02, d);
+          float halo = smoothstep(0.52, 0.05, d) * 0.42;
+          vec3 innerCol = vec3(1.0, 0.92, 0.62);
+          vec3 outerCol = vec3(1.0, 0.44, 0.08);
+          vec3 col = mix(outerCol, innerCol, core) * (core + halo) * vFlicker * uIntensity;
+          float alpha = clamp((core + halo) * uIntensity, 0.0, 0.95);
+          if (alpha < 0.01) discard;
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
+    });
+
+    const flames = new THREE.Mesh(instGeo, flameMat);
+    flames.name = 'diya_flames_152';
+    flames.frustumCulled = false;
+    flames.renderOrder = 18;
+    this.scene.add(flames);
+    baseGeo.dispose();
+  }
+
   _buildScooter(bodyMat, trimMat, tireMat, chromeMat) {
     const sc = new THREE.Group();
-    // Wheels
     for (const wz of [-0.52, 0.52]) {
       const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.12, 14), tireMat);
       wheel.rotation.z = Math.PI / 2;
@@ -776,30 +1113,25 @@ export class ThreeTempleEngine {
       rim.position.set(0, 0.22, wz);
       sc.add(rim);
     }
-    // Floorboard
     const deck = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.08, 0.64), trimMat);
     deck.position.set(0, 0.32, 0.05);
     sc.add(deck);
-    // Curved rear body fairing
     const rearBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.26, 0.58, 6, 12), bodyMat);
     rearBody.rotation.x = Math.PI / 2;
     rearBody.scale.set(0.95, 1.0, 0.72);
     rearBody.position.set(0, 0.56, -0.34);
     rearBody.castShadow = true;
     sc.add(rearBody);
-    // Sculpted seat
     const seat = new THREE.Mesh(new THREE.CapsuleGeometry(0.18, 0.52, 6, 10), trimMat);
     seat.rotation.x = Math.PI / 2;
     seat.scale.set(1.05, 1.0, 0.45);
     seat.position.set(0, 0.78, -0.30);
     sc.add(seat);
-    // Front curved apron + steering column
     const apron = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.72, 10), bodyMat);
     apron.position.set(0, 0.66, 0.42);
     apron.rotation.x = -0.22;
     apron.castShadow = true;
     sc.add(apron);
-    // Handlebar + headlight + mirrors
     const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.68, 8), chromeMat);
     bar.rotation.z = Math.PI / 2;
     bar.position.set(0, 1.05, 0.34);
@@ -823,16 +1155,19 @@ export class ThreeTempleEngine {
 
   _buildFullCampus(chhatriProto, colonnadeBayProto) {
     const campus = new THREE.Group();
-    campus.name = 'aksharwadi_campus_v3';
+    campus.name = 'aksharwadi_campus_v4';
 
-    // 1. Elevated campus slab (Y = WALKWAY_Y = 0.64)
-    const walkwayBase = new THREE.Mesh(new THREE.BoxGeometry(96, WALKWAY_Y, 110.5), this.materials.walkway);
-    walkwayBase.position.set(0, WALKWAY_Y / 2, 9.25);
+    // 1. Elevated campus slab extended rearward to COMPOUND_BOUNDS.minZ (-58.0 .. +64.5)
+    const slabMinZ = COMPOUND_BOUNDS.minZ; // -58.0
+    const slabMaxZ = 64.5;
+    const slabD = slabMaxZ - slabMinZ;
+    const walkwayBase = new THREE.Mesh(new THREE.BoxGeometry(92, WALKWAY_Y, slabD), this.materials.walkway);
+    walkwayBase.position.set(0, WALKWAY_Y / 2, (slabMinZ + slabMaxZ) * 0.5);
     walkwayBase.receiveShadow = true;
     campus.add(walkwayBase);
     this.pickableMeshes.push(walkwayBase);
 
-    // 2. Foreground diagonal diamond-mosaic plaza + 4 broad Akshar Dwar steps + steel handrails
+    // 2. Foreground diagonal diamond-mosaic plaza + 4 broad Akshar Dwar steps + steel handrails (±3.1m & ±5.8m)
     const foreMosaic = new THREE.Mesh(new THREE.BoxGeometry(36, 0.04, 11), this.materials.diamondMosaic);
     foreMosaic.position.set(-4, 0.02, 70.5);
     foreMosaic.receiveShadow = true;
@@ -847,19 +1182,19 @@ export class ThreeTempleEngine {
       step.receiveShadow = true;
       campus.add(step);
     }
-    for (const rx of [-5.8, 5.8]) {
-      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.3, 10), this.materials.steel);
+    for (const rx of [-3.1, 3.1, -5.8, 5.8]) {
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 2.3, 10), this.materials.steel);
       bar.position.set(rx, 1.05, 65.5);
       bar.rotation.x = Math.PI * 0.41;
       campus.add(bar);
       for (const [pz, py] of [[66.5, 0.45], [64.5, 1.05]]) {
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.9, 10), this.materials.steel);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.9, 10), this.materials.steel);
         post.position.set(rx, py, pz);
         campus.add(post);
       }
     }
 
-    // 3. Grey Interlocking Paver Parking Court + Contoured Scooters + Orange Traffic Cones (n4s8oo.jpg!)
+    // 3. Grey Interlocking Paver Parking Court + Contoured Scooters + Orange Traffic Cones
     const parking = new THREE.Mesh(new THREE.BoxGeometry(34, 0.05, 14), this.materials.interlockPaver);
     parking.position.set(27, 0.025, 69.5);
     parking.receiveShadow = true;
@@ -878,7 +1213,6 @@ export class ThreeTempleEngine {
       campus.add(sc);
     }
 
-    // Orange safety cones with white reflective collars
     const coneMat = new THREE.MeshStandardMaterial({ color: 0xef5a24, roughness: 0.55 });
     const bandMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f0, roughness: 0.35 });
     for (const [cx, cz] of [[14.5, 67.2], [14.8, 70.0], [15.1, 72.8]]) {
@@ -896,7 +1230,7 @@ export class ThreeTempleEngine {
 
     // 4. Outer compound wall + metal railings + Aksharwadi Marg road
     const road = new THREE.Mesh(
-      new THREE.PlaneGeometry(280, 14),
+      new THREE.PlaneGeometry(360, 14),
       new THREE.MeshStandardMaterial({ color: 0x363942, roughness: 0.88 })
     );
     road.rotation.x = -Math.PI / 2;
@@ -915,7 +1249,7 @@ export class ThreeTempleEngine {
       campus.add(g);
     }
 
-    // 5. Realistic GLSL Animated Reflecting Water Channels flanking Nilkanth Varni!
+    // 5. Realistic GLSL Animated Reflecting Water Channels flanking Nilkanth Varni
     for (const sx of [-7.2, 7.2]) {
       const curb = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.34, 12.6), this.materials.darkStone);
       curb.position.set(sx, WALKWAY_Y + 0.17, 31.0);
@@ -928,29 +1262,31 @@ export class ThreeTempleEngine {
       this.waterSurfaces.push(water);
     }
 
-    // 6. Rear Cream-Tiled Axial Walkway & Grey Interlocking Aprons (8ekiki.jpg — plants added by biophilicFoliage.js!)
-    const rearPath = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.10, 26), this.materials.terraceWhite);
-    rearPath.position.set(0, WALKWAY_Y + 0.05, -35.5);
+    // 6. Rear Cream-Tiled Axial Walkway & Grey Interlocking Aprons (shifted rearward to -35.7 .. -58.0!)
+    const rearD = 22.3;
+    const rearCZ = -35.7 - rearD * 0.5;
+    const rearPath = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.10, rearD), this.materials.terraceWhite);
+    rearPath.position.set(0, WALKWAY_Y + 0.05, rearCZ);
     rearPath.receiveShadow = true;
     campus.add(rearPath);
     this.pickableMeshes.push(rearPath);
 
     for (const side of [-1, 1]) {
-      const rApron = new THREE.Mesh(new THREE.BoxGeometry(19, 0.06, 22), this.materials.interlockPaver);
-      rApron.position.set(side * 14.5, WALKWAY_Y + 0.03, -35.5);
+      const rApron = new THREE.Mesh(new THREE.BoxGeometry(19, 0.06, rearD), this.materials.interlockPaver);
+      rApron.position.set(side * 14.5, WALKWAY_Y + 0.03, rearCZ);
       rApron.receiveShadow = true;
       campus.add(rApron);
     }
 
-    // 7. Terracotta-Pink Front Wings, Covered Parikrama & Rear Sabha (backed behind GPU-instanced Sculta Arched Bays!)
+    // 7. Terracotta-Pink Front Wings, Covered Parikrama & Rear Sabha (shifted -12m rearward!)
     const backingMat = new THREE.MeshStandardMaterial({ color: 0x623b32, roughness: 0.88 });
     const buildings = [
       { x: -30.5, z: 54.5, w: 25.0, h: 5.2, d: 14.6, mat: backingMat },
       { x: 30.5, z: 54.5, w: 25.0, h: 5.2, d: 14.6, mat: backingMat },
-      { x: -42.5, z: 8.0, w: 5.4, h: 5.15, d: 76.0, mat: backingMat },
-      { x: 42.5, z: 8.0, w: 5.4, h: 5.15, d: 76.0, mat: backingMat },
-      { x: -24, z: -56.0, w: 32, h: 11.2, d: 12, mat: this.materials.sandstonePink },
-      { x: 24, z: -56.0, w: 32, h: 11.2, d: 12, mat: this.materials.sandstonePink },
+      { x: -42.5, z: 2.0, w: 5.4, h: 5.15, d: 90.0, mat: backingMat },
+      { x: 42.5, z: 2.0, w: 5.4, h: 5.15, d: 90.0, mat: backingMat },
+      { x: -24, z: -56.0 + REAR_SHIFT_Z, w: 32, h: 11.2, d: 12, mat: this.materials.sandstonePink },
+      { x: 24, z: -56.0 + REAR_SHIFT_Z, w: 32, h: 11.2, d: 12, mat: this.materials.sandstonePink },
     ];
     for (const b of buildings) {
       const m = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), b.mat);
@@ -966,7 +1302,18 @@ export class ThreeTempleEngine {
       campus.add(top);
     }
 
-    // GPU-Instanced Arched Terracotta-Pink Sculta Colonnade Bays!
+    // 3 Framed Sandstone Windows on the front-right parking wing (n4s8oo.jpg!)
+    const winGlass = new THREE.MeshStandardMaterial({ color: 0x2a333c, roughness: 0.25, metalness: 0.5 });
+    for (const wx of [24.2, 30.5, 36.8]) {
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.9, 0.22), this.materials.sandstoneWarm);
+      frame.position.set(wx, WALKWAY_Y + 2.8, 61.95);
+      campus.add(frame);
+      const pane = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.4, 0.26), winGlass);
+      pane.position.set(wx, WALKWAY_Y + 2.8, 61.98);
+      campus.add(pane);
+    }
+
+    // GPU-Instanced Arched Terracotta-Pink Sculta Colonnade Bays
     this._addInstancedProto(
       colonnadeBayProto,
       COLONNADE_BAY_PLACEMENTS.map((p) => ({ x: p.x, y: WALKWAY_Y, z: p.z, rotY: p.rotY || 0, sx: 1 })),
@@ -976,26 +1323,17 @@ export class ThreeTempleEngine {
       true
     );
 
-    // GPU-Instanced Terracotta-Pink Octagonal Ribbed Chhatri Kiosks!
+    // GPU-Instanced Terracotta-Pink Octagonal Ribbed Chhatri Kiosks (using exact CHHATRI_POSITIONS!)
     this._addInstancedProto(
       chhatriProto,
-      [
-        { x: -20, y: WALKWAY_Y + 5.62, z: 48.0 },
-        { x: 20, y: WALKWAY_Y + 5.62, z: 48.0 },
-        { x: -42.5, y: WALKWAY_Y + 5.56, z: 32.0 },
-        { x: -42.5, y: WALKWAY_Y + 5.56, z: 12.0 },
-        { x: -42.5, y: WALKWAY_Y + 5.56, z: -12.0 },
-        { x: 42.5, y: WALKWAY_Y + 5.56, z: 32.0 },
-        { x: 42.5, y: WALKWAY_Y + 5.56, z: 12.0 },
-        { x: 42.5, y: WALKWAY_Y + 5.56, z: -12.0 },
-      ],
+      CHHATRI_POSITIONS.map((p) => ({ x: p.x, y: p.y, z: p.z, rotY: 0, sx: 1 })),
       0.36,
       'parikrama_chhatris',
       campus,
       true
     );
 
-    // 8. Brass garden path bollard lamps
+    // 8. Brass garden path bollard lamps (uses shifted v4 BOLLARD_POSITIONS)
     const postMat = new THREE.MeshStandardMaterial({ color: 0x3b312a, metalness: 0.78, roughness: 0.34 });
     for (const [bx, bz] of BOLLARD_POSITIONS) {
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 1.0, 10), postMat);
@@ -1012,7 +1350,7 @@ export class ThreeTempleEngine {
       this.bollardGlows.push(lMat);
     }
 
-    // 9. Realistic Textured Two-Sided Bhavnagar Skyline!
+    // 9. Realistic Textured Two-Sided Bhavnagar Skyline (rear shifted cleanly past -68m Sabha!)
     const aptGreyMat = new THREE.MeshStandardMaterial({
       map: this.textures.apartmentFacadeGrey?.map || null,
       normalMap: this.textures.apartmentFacadeGrey?.normalMap || null,
@@ -1034,7 +1372,7 @@ export class ThreeTempleEngine {
       const bx = -58 + i * 22;
       const bw = 18;
       const bh = 28 + (i % 2) * 5;
-      const bz = -96 - (i % 2) * 8;
+      const bz = -96 + REAR_SHIFT_Z - (i % 2) * 8;
       const bldg = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 12), i % 2 === 0 ? aptGreyMat : aptPeachMat);
       bldg.position.set(bx, bh / 2, bz);
       campus.add(bldg);
@@ -1046,7 +1384,6 @@ export class ThreeTempleEngine {
       campus.add(cap);
     }
 
-    // Modern curtain-wall glass commercial towers (pt4ktx.jpg!)
     const glassMat = new THREE.MeshPhysicalMaterial({
       map: this.textures.commercialGlass?.map || null,
       normalMap: this.textures.commercialGlass?.normalMap || null,
@@ -1082,11 +1419,12 @@ export class ThreeTempleEngine {
       const sy = Math.sin(el);
       const sz = Math.cos(az) * Math.cos(el);
       this.sunLight.position.set(sx * 95, Math.max(14, sy * 95), sz * 95);
-      this.skyDome?.uniforms?.uSunDir?.value?.set(sx, sy, sz).normalize();
+      this.skyDome?.setSunDirectionOverride?.([sx, sy, sz]);
       this.renderer.shadowMap.needsUpdate = true;
       return;
     }
 
+    this.skyDome?.clearSunDirectionOverride?.();
     const dir = Array.isArray(cfg.sunDir) ? cfg.sunDir : [0.45, 0.73, 0.51];
     if (dir[1] < 0.08) {
       this.sunLight.position.set(0.42 * 90, 0.54 * 90, -0.73 * 90);
@@ -1103,6 +1441,7 @@ export class ThreeTempleEngine {
     this.skyDome?.setMood(moodId, true);
     this.particles?.setMood?.(moodId, true);
     this.birds?.setMood?.(moodId, true);
+    this.audio?.setMood?.(moodId);
     for (const w of this.waterSurfaces) w.setMood(moodId, true);
 
     const skyTex = createSkyEquirectangular(moodId);
@@ -1128,6 +1467,12 @@ export class ThreeTempleEngine {
     for (const bm of this.bollardGlows) bm.emissiveIntensity = 0.12 + nf * 2.2;
     this.materials.gold.emissiveIntensity = 0.0;
     this.materials.prabha.emissiveIntensity = 0.08 + nf * 0.35;
+
+    // Enhance Aarti Night / Twilight warm flickering clay diyas!
+    const diyaFactor = moodId === 'night' ? 1.15 : moodId === 'twilight' ? 0.85 : moodId === 'sunset' ? 0.32 : 0.0;
+    if (this.diyaFlameUniforms) this.diyaFlameUniforms.uIntensity.value = diyaFactor;
+    for (const dl of this.diyaGlowLights) dl.intensity = diyaFactor * (moodId === 'night' ? 24 : 10);
+
     if (this.ledStripMat) {
       const ledColor = cfg.ledAccentColor ?? 0xff3b9a;
       const ledInt = typeof cfg.ledAccentIntensity === 'number' ? cfg.ledAccentIntensity : 0.0;
@@ -1138,13 +1483,77 @@ export class ThreeTempleEngine {
     this.renderer.shadowMap.needsUpdate = true;
   }
 
-  setWindMultiplier(val) {
+  setWindStrength(val) {
     this.windMultiplier = THREE.MathUtils.clamp(Number(val) || 1.0, 0.1, 3.0);
+    this.audio?.setWindStrength?.(this.windMultiplier);
   }
+  setWindMultiplier(val) { this.setWindStrength(val); }
 
   setSunElevationOverride(deg) {
     this.sunElevationOverride = deg == null ? null : THREE.MathUtils.clamp(Number(deg), 8, 78);
     this._applySunVector();
+  }
+
+  setGhostMode(enabled) {
+    this.ghostMode = Boolean(enabled);
+    if (!this.ghostMode) {
+      const floorY = getWalkableGroundY(this.camera.position.x, this.camera.position.z) + 0.35;
+      if (this.camera.position.y < floorY) this.camera.position.y = floorY;
+      this.walkPhysics.reset(this.camera.position);
+    }
+  }
+
+  setHotspotsVisible(visible) {
+    this.hotspotsVisible = Boolean(visible);
+  }
+
+  getProjectedHotspots() {
+    if (!this.hotspotsVisible || this.disposed) return [];
+    const w = this.container.clientWidth || 1;
+    const h = this.container.clientHeight || 1;
+    this.camera.updateMatrixWorld();
+    const out = [];
+    for (const anchor of HOTSPOT_ANCHORS) {
+      this._projVec.set(anchor.position[0], anchor.position[1], anchor.position[2]);
+      this._projVec.project(this.camera);
+      const inFront = this._projVec.z >= -1 && this._projVec.z <= 1;
+      const onScreen = inFront && this._projVec.x >= -1.04 && this._projVec.x <= 1.04 && this._projVec.y >= -1.04 && this._projVec.y <= 1.04;
+      out.push({
+        id: anchor.id,
+        x: (this._projVec.x * 0.5 + 0.5) * w,
+        y: (-this._projVec.y * 0.5 + 0.5) * h,
+        visible: onScreen,
+      });
+    }
+    return out;
+  }
+
+  getArchitectureStats() {
+    return { ...this._archStats };
+  }
+
+  flyToPose(pose, onDone = null) {
+    if (!pose || !pose.position || !pose.target) {
+      onDone?.();
+      return;
+    }
+    this.autoOrbit = false;
+    const toPos = new THREE.Vector3(...pose.position);
+    const toTarget = new THREE.Vector3(...pose.target);
+    const dur = Math.max(0.25, Number(pose.dur ?? 1.15));
+    const toFov = pose.fov ?? this.camera.fov;
+    this.camAnim = {
+      t: 0,
+      dur,
+      fromPos: this.camera.position.clone(),
+      toPos,
+      fromTarget: this.controls.target.clone(),
+      toTarget,
+      fromFov: this.camera.fov,
+      toFov,
+      onDone: typeof onDone === 'function' ? onDone : null,
+      onCancel: null,
+    };
   }
 
   setCameraPreset(presetId, instant = false) {
@@ -1164,16 +1573,7 @@ export class ThreeTempleEngine {
       this.camAnim = null;
       return;
     }
-    this.camAnim = {
-      t: 0,
-      dur: 1.05,
-      fromPos: this.camera.position.clone(),
-      toPos,
-      fromTarget: this.controls.target.clone(),
-      toTarget,
-      fromFov: this.camera.fov,
-      toFov: p.fov,
-    };
+    this.flyToPose({ position: p.position, target: p.target, fov: p.fov, dur: 1.05 });
   }
 
   setAutoOrbit(enabled) {
@@ -1186,8 +1586,13 @@ export class ThreeTempleEngine {
   }
 
   setAudioMuted(muted) {
-    if (!muted) this.audio.start();
-    this.audio.setMuted(muted);
+    if (!muted) {
+      this.audio.setMood?.(this.mood);
+      this.audio.setWindStrength?.(this.windMultiplier);
+      this.audio.setMuted(false);
+    } else {
+      this.audio.setMuted(true);
+    }
   }
 
   setTouchMove(x, y) {
@@ -1209,6 +1614,7 @@ export class ThreeTempleEngine {
       this.renderer.shadowMap.needsUpdate = true;
     }
   }
+  setQualityPreset(preset) { this.applyQuality(preset); }
 
   update() {
     if (this.disposed) return;
@@ -1223,7 +1629,9 @@ export class ThreeTempleEngine {
       strength: baseWind.strength * this.windMultiplier,
     };
 
-    // Update sky, biophilic foliage, water ripples, petals, particles, birds & devotees
+    // Keep physical sky dome centered on camera for infinite horizon freedom up to 500 m
+    if (this.skyDome?.mesh) this.skyDome.mesh.position.copy(this.camera.position);
+
     this.skyDome?.update(this.elapsed, wind);
     this.foliage?.update?.(this.elapsed, wind);
     for (const w of this.waterSurfaces) w.update(this.elapsed, wind);
@@ -1232,19 +1640,21 @@ export class ThreeTempleEngine {
     this.birds?.update?.(this.elapsed);
     this.devotees?.update?.(this.elapsed);
 
-    // Waving BAPS Dhwaja cloth flags
     for (const fu of this.flagUniforms) {
       fu.uTime.value = this.elapsed;
       fu.uWind.value = wind.strength;
     }
 
-    // Gentle pendulum sway physics on hanging brass sanctum bells
+    if (this.diyaFlameUniforms) {
+      this.diyaFlameUniforms.uTime.value = this.elapsed;
+      this.diyaFlameUniforms.uWind.value.set(wind.x, wind.z);
+    }
+
     for (let i = 0; i < this.hangingBells.length; i++) {
       const b = this.hangingBells[i];
       b.rotation.z = Math.sin(this.elapsed * 1.45 + i * 1.9) * 0.014 * Math.min(2.2, wind.strength);
     }
 
-    // Calm glare-free sanctum fill flicker
     for (let i = 0; i < this.flickerLights.length; i++) {
       const l = this.flickerLights[i];
       const base = l.userData.baseIntensity || 3.5;
@@ -1252,7 +1662,14 @@ export class ThreeTempleEngine {
       l.intensity = base * mult * (0.95 + Math.sin(this.elapsed * 4.5 + i * 1.7) * 0.05);
     }
 
-    // Smooth camera preset / double-tap focus vs auto-orbit vs true free-roam walk & Q/E fly!
+    // Subtle organic shimmer on Aarti Night diya pools
+    if (this.mood === 'night' || this.mood === 'twilight') {
+      const basePool = this.mood === 'night' ? 27.6 : 8.5;
+      for (let i = 0; i < this.diyaGlowLights.length; i++) {
+        this.diyaGlowLights[i].intensity = basePool * (0.93 + 0.07 * Math.sin(this.elapsed * 6.8 + i * 2.1));
+      }
+    }
+
     if (this.camAnim) {
       this.camAnim.t += dt / this.camAnim.dur;
       const raw = Math.min(1, this.camAnim.t);
@@ -1262,8 +1679,10 @@ export class ThreeTempleEngine {
       this.camera.fov = this.camAnim.fromFov + (this.camAnim.toFov - this.camAnim.fromFov) * e;
       this.camera.updateProjectionMatrix();
       if (raw >= 1) {
-        this.walkPhysics.reset(this.camera.position);
+        const done = this.camAnim.onDone;
         this.camAnim = null;
+        this.walkPhysics.reset(this.camera.position);
+        done?.();
       }
     } else if (this.autoOrbit) {
       const offset = this.camera.position.clone().sub(this.controls.target);
@@ -1275,36 +1694,49 @@ export class ThreeTempleEngine {
         || Math.hypot(this.touchMoveVec.x, this.touchMoveVec.y) > 0.08;
       const hasFly = this.keys.has('KeyQ') || this.keys.has('KeyE');
       if (hasFly) {
-        const flySpeed = (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') ? 16 : 9) * dt;
+        const flySpeed = (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') ? 22 : 11) * dt;
         const dy = (this.keys.has('KeyE') ? 1 : 0) - (this.keys.has('KeyQ') ? 1 : 0);
         this.camera.position.y += dy * flySpeed;
         this.controls.target.y += dy * flySpeed;
       }
+
+      const groundHere = getWalkableGroundY(this.camera.position.x, this.camera.position.z);
+      const isElevated = this.ghostMode || this.camera.position.y > groundHere + 3.2;
+
+      // Reset spring-damper smoothly whenever descending from flight into walk range
+      if (this._wasElevated && !isElevated) {
+        this.walkPhysics.reset(this.camera.position);
+      }
+      this._wasElevated = isElevated;
+
       if (hasWalk) {
-        const sprint = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') ? 1.85 : 1.0;
-        const isElevated = this.camera.position.y > getWalkableGroundY(this.camera.position.x, this.camera.position.z) + 3.2;
         if (isElevated) {
-          // Smooth unrestricted free-fly horizontal movement when elevated above eye height
+          const sprint = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') ? 2.1 : 1.0;
           const fwd = new THREE.Vector3().subVectors(this.controls.target, this.camera.position);
-          fwd.y = 0;
+          if (!this.ghostMode) fwd.y = 0;
           if (fwd.lengthSq() < 1e-4) fwd.set(0, 0, -1);
           else fwd.normalize();
           const right = new THREE.Vector3().crossVectors(fwd, THREE.Object3D.DEFAULT_UP).normalize();
-          let mf = (this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0) - (this.keys.has('KeyS') || this.keys.has('ArrowDown') ? 1 : 0) + this.touchMoveVec.y;
-          let mr = (this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0) - (this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? 1 : 0) + this.touchMoveVec.x;
-          const step = new THREE.Vector3().addScaledVector(fwd, mf).addScaledVector(right, mr).multiplyScalar(14 * sprint * dt);
+          const mf = (this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0) - (this.keys.has('KeyS') || this.keys.has('ArrowDown') ? 1 : 0) + this.touchMoveVec.y;
+          const mr = (this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0) - (this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? 1 : 0) + this.touchMoveVec.x;
+          const speed = this.ghostMode ? 18 : 16;
+          const step = new THREE.Vector3().addScaledVector(fwd, mf).addScaledVector(right, mr).multiplyScalar(speed * sprint * dt);
           this.camera.position.add(step);
           this.controls.target.add(step);
         } else {
-          this.walkPhysics.step(dt, this.camera.position, this.controls.target, this.keys, this.touchMoveVec);
+          // Unrestricted outer campus walking (no outer wall box trap!)
+          this.walkPhysics.step(dt, this.camera.position, this.controls.target, this.keys, this.touchMoveVec, {
+            collideWalls: false,
+            collideObstacles: true,
+          });
         }
       }
     }
 
-    // Ground/terrain clearance clamp so upward orbit NEVER clips underground
-    const minGroundY = getWalkableGroundY(this.camera.position.x, this.camera.position.z) + 0.35;
-    if (this.camera.position.y < minGroundY) {
-      this.camera.position.y = minGroundY;
+    // Floor safety clamp (bypassed cleanly in Free-Fly / Ghost mode)
+    if (!this.ghostMode) {
+      const minGroundY = getWalkableGroundY(this.camera.position.x, this.camera.position.z) + 0.35;
+      if (this.camera.position.y < minGroundY) this.camera.position.y = minGroundY;
     }
 
     this.controls.update();
@@ -1327,7 +1759,7 @@ export class ThreeTempleEngine {
   }
 
   getApiLabel() {
-    return this.gpuInfo.webgpuAvailable ? 'Three.js v3 · WebGL2 (GPU)' : 'Three.js v3 · WebGL2';
+    return this.gpuInfo.webgpuAvailable ? 'Three.js v4 · WebGL2 (GPU)' : 'Three.js v4 · WebGL2';
   }
 
   dispose() {
@@ -1343,6 +1775,7 @@ export class ThreeTempleEngine {
     window.removeEventListener('resize', this._onResize);
     window.removeEventListener('keydown', this._onKeyDown);
     window.removeEventListener('keyup', this._onKeyUp);
+    window.removeEventListener('blur', this._onBlur);
     this.renderer.domElement.removeEventListener('dblclick', this._onDblClick);
     this.renderer.domElement.removeEventListener('pointerdown', this._onPointerDown);
     this.renderer.domElement.removeEventListener('pointerup', this._onPointerUp);

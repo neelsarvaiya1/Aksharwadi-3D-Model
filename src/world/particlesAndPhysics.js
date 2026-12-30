@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { SKY_MOODS } from './skyPhysics.js';
+import { WALKWAY_Y, REAR_SHIFT_Z, GARBHAGRUHA_BOUNDS } from '../templeLayout.js';
 
 /**
  * Smooth gusting coastal Bhavnagar breeze vector (Gulf of Khambhat S/SW sea breeze)
@@ -149,30 +150,31 @@ export function createTempleParticles(maxCount = 900, initialMood = 'sunny') {
     if (i < dustEnd) {
       // Type 0: golden sunlit dust / incense motes inside Mukhamandap & Rangamandap
       types[i] = 0.0;
-      positions[i * 3] = (r1 - 0.5) * 22.0; // X: -11 .. +11
+      positions[i * 3] = (r1 - 0.5) * 28.0; // X: -14 .. +14 (inside +-17.6 colonnade)
       positions[i * 3 + 1] = 2.8 + r2 * 6.4; // Y: 2.8 .. 9.2
-      positions[i * 3 + 2] = -9.5 + r3 * 27.0; // Z: -9.5 .. +17.5
+      positions[i * 3 + 2] = -13.2 + r3 * 28.0; // Z: -13.2 .. +14.8 (darshan row to front porch)
       sizes[i] = 0.28 + r4 * 0.30;
     } else if (i < emberEnd) {
-      // Type 1: warm rising aarti spark embers around Garbhagruha sanctum & chandelier
+      // Type 1: warm rising aarti spark embers around v4 Garbhagruha sanctum & Main Ghummat
       types[i] = 1.0;
       const cluster = i % 4;
+      const shrineZ = GARBHAGRUHA_BOUNDS.maxZ - 2.8; // -17.6, matching SANCTUM_LIGHTS
       if (cluster === 0) {
-        // Central Rangamandap chandelier
-        positions[i * 3] = (r1 - 0.5) * 6.2;
+        // Central Rangamandap under Main Ghummat (Z = -2.1)
+        positions[i * 3] = (r1 - 0.5) * 6.6;
         positions[i * 3 + 1] = 4.6 + r2 * 1.4;
-        positions[i * 3 + 2] = 3.2 + (r3 - 0.5) * 6.2;
+        positions[i * 3 + 2] = -2.1 + (r3 - 0.5) * 6.6;
       } else if (cluster === 1) {
         // Central Garbhagruha sanctum
         positions[i * 3] = (r1 - 0.5) * 5.4;
         positions[i * 3 + 1] = 2.6 + r2 * 1.6;
-        positions[i * 3 + 2] = -10.8 + (r3 - 0.5) * 4.4;
+        positions[i * 3 + 2] = shrineZ + (r3 - 0.5) * 4.4;
       } else {
-        // Left & right shrine bays
+        // Left & right shrine bays (X = ±9.0)
         const side = cluster === 2 ? -1 : 1;
-        positions[i * 3] = side * 7.6 + (r1 - 0.5) * 3.8;
+        positions[i * 3] = side * 9.0 + (r1 - 0.5) * 3.8;
         positions[i * 3 + 1] = 2.6 + r2 * 1.4;
-        positions[i * 3 + 2] = -11.0 + (r3 - 0.5) * 4.0;
+        positions[i * 3 + 2] = shrineZ + (r3 - 0.5) * 4.0;
       }
       sizes[i] = 0.24 + r4 * 0.28;
     } else {
@@ -180,7 +182,7 @@ export function createTempleParticles(maxCount = 900, initialMood = 'sunny') {
       types[i] = 2.0;
       const side = i % 2 === 0 ? -1 : 1;
       positions[i * 3] = side * 7.2 + (r1 - 0.5) * 2.0;
-      positions[i * 3 + 1] = 0.66 + r2 * 0.42;
+      positions[i * 3 + 1] = WALKWAY_Y + 0.02 + r2 * 0.42;
       positions[i * 3 + 2] = 25.0 + r3 * 12.0; // exact channel Z span 25..37
       sizes[i] = 0.56 + r4 * 0.48;
     }
@@ -320,10 +322,10 @@ export function createCirclingBirds(count = 14) {
       leftWing,
       rightWing,
       centerX: (r1 - 0.5) * 14.0,
-      centerZ: -10.0 + (r2 - 0.5) * 18.0,
-      radiusX: 16.0 + r1 * 24.0,
-      radiusZ: 14.0 + r2 * 22.0,
-      baseY: 23.0 + r3 * 21.0,
+      centerZ: -12.0 + (r2 - 0.5) * 20.0,
+      radiusX: 20.0 + r1 * 24.0,
+      radiusZ: 18.0 + r2 * 24.0,
+      baseY: 27.5 + r3 * 18.0, // clears 26.32m Mula-Shikhar brass mast
       bobAmp: 1.2 + r1 * 2.4,
       speed: (0.14 + r2 * 0.14) * (i % 2 === 0 ? 1 : -1),
       angleOffset: r3 * Math.PI * 2.0,
@@ -401,26 +403,45 @@ export function createCirclingBirds(count = 14) {
 }
 
 // ---------------------------------------------------------------------------
-// 3. Procedural Web Audio Ambient Soundscape (Muted by default!)
+// 3. Procedural Web Audio Ambient & Aarti Soundscape (Muted by default!)
 // ---------------------------------------------------------------------------
 /**
- * Web Audio API procedural soundscape:
- *  - Gentle resonant bronze temple bell harmonics chiming peacefully every 12-18s
- *  - Ultra-soft filtered coastal breeze pink noise
- * Muted by default and unlocked cleanly only on user gesture via start() / setMuted(false).
+ * Zero-asset Web Audio API procedural soundscape:
+ *  - Ultra-soft filtered coastal breeze pink noise coupled via setWindStrength(mult)
+ *  - Resonant bronze temple bell harmonics (6 inharmonic partials) every 12-18s
+ *  - Mood-aware procedural conch (shankh) swell in twilight / night
+ *  - Mood-aware gentle rhythmic manjra brass-cymbal pulse in Aarti night (~100 BPM)
+ *  - DynamicsCompressorNode limiter stage before destination to prevent clipping
+ *
+ * Call contract:
+ *  - Prefer calling `setMuted(false)` directly on user gesture (lazy-starts + single 650ms chime).
+ *  - Calling `start()` while muted and then `setMuted(false)` also rings only ONCE (no double bell).
  */
 export function createAmbientAudio() {
   let ctx = null;
   let masterGain = null;
+  let compressor = null;
   let windGain = null;
+  let windBandFilter = null;
   let windSource = null;
   let lfoOsc = null;
+  let lfoDepth = null;
+  let manjraFilter = null;
+  let pinkNoiseBuf = null;
+
   let bellTimer = null;
+  let welcomeBellTimer = null;
+  let shankhTimer = null;
+  let manjraTimer = null;
+
   let isPlaying = false;
   let muted = true;
+  let currentMood = 'sunny';
+  let windMultiplier = 1.0;
   let bellToggle = 0;
+  let manjraBeat = 0;
 
-  function buildPinkNoiseBuffer(audioCtx, seconds = 4.0) {
+  function buildPinkNoiseBuffer(audioCtx, seconds = 4.5) {
     const sampleRate = audioCtx.sampleRate;
     const len = Math.floor(sampleRate * seconds);
     const buffer = audioCtx.createBuffer(1, len, sampleRate);
@@ -449,6 +470,41 @@ export function createAmbientAudio() {
     return buffer;
   }
 
+  function applyWindAudioLevel() {
+    if (!ctx || !windGain) return;
+    const clamped = Math.max(0.25, Math.min(2.5, windMultiplier));
+    // Smooth coastal breeze scaling: 0.14 at 1.0x up to ~0.31 at 2.5x
+    const targetGain = 0.14 * (0.45 + 0.55 * clamped);
+    windGain.gain.cancelScheduledValues(ctx.currentTime);
+    windGain.gain.setTargetAtTime(Math.min(0.34, targetGain), ctx.currentTime, 0.25);
+    if (windBandFilter) {
+      windBandFilter.frequency.setTargetAtTime(290 + clamped * 65, ctx.currentTime, 0.35);
+    }
+  }
+
+  function clearMoodTimers() {
+    if (shankhTimer !== null) {
+      clearTimeout(shankhTimer);
+      shankhTimer = null;
+    }
+    if (manjraTimer !== null) {
+      clearTimeout(manjraTimer);
+      manjraTimer = null;
+    }
+  }
+
+  function clearAllTimers() {
+    if (bellTimer !== null) {
+      clearTimeout(bellTimer);
+      bellTimer = null;
+    }
+    if (welcomeBellTimer !== null) {
+      clearTimeout(welcomeBellTimer);
+      welcomeBellTimer = null;
+    }
+    clearMoodTimers();
+  }
+
   function ensureContext() {
     if (ctx) return ctx;
     const AudioCtx =
@@ -458,18 +514,35 @@ export function createAmbientAudio() {
     ctx = new AudioCtx();
     masterGain = ctx.createGain();
     masterGain.gain.value = 0.0;
-    masterGain.connect(ctx.destination);
+
+    // DynamicsCompressorNode prevents clipping when bells, conch & manjra overlap
+    compressor = ctx.createDynamicsCompressor();
+    compressor.threshold.value = -18;
+    compressor.knee.value = 16;
+    compressor.ratio.value = 4;
+    compressor.attack.value = 0.012;
+    compressor.release.value = 0.24;
+
+    masterGain.connect(compressor);
+    compressor.connect(ctx.destination);
+
+    // Gentle lowpass bus so metallic manjra harmonics stay warm & bronze-like
+    manjraFilter = ctx.createBiquadFilter();
+    manjraFilter.type = 'lowpass';
+    manjraFilter.frequency.value = 6200;
+    manjraFilter.Q.value = 0.6;
+    manjraFilter.connect(masterGain);
 
     // Ultra-soft filtered coastal breeze
-    const pinkBuf = buildPinkNoiseBuffer(ctx, 4.5);
+    pinkNoiseBuf = buildPinkNoiseBuffer(ctx, 4.5);
     windSource = ctx.createBufferSource();
-    windSource.buffer = pinkBuf;
+    windSource.buffer = pinkNoiseBuf;
     windSource.loop = true;
 
-    const bandFilter = ctx.createBiquadFilter();
-    bandFilter.type = 'bandpass';
-    bandFilter.frequency.value = 340;
-    bandFilter.Q.value = 0.72;
+    windBandFilter = ctx.createBiquadFilter();
+    windBandFilter.type = 'bandpass';
+    windBandFilter.frequency.value = 340;
+    windBandFilter.Q.value = 0.72;
 
     const lowFilter = ctx.createBiquadFilter();
     lowFilter.type = 'lowpass';
@@ -479,25 +552,26 @@ export function createAmbientAudio() {
     lfoOsc = ctx.createOscillator();
     lfoOsc.type = 'sine';
     lfoOsc.frequency.value = 0.095;
-    const lfoDepth = ctx.createGain();
+    lfoDepth = ctx.createGain();
     lfoDepth.gain.value = 140;
     lfoOsc.connect(lfoDepth);
-    lfoDepth.connect(bandFilter.frequency);
+    lfoDepth.connect(windBandFilter.frequency);
 
     windGain = ctx.createGain();
-    windGain.gain.value = 0.22;
+    windGain.gain.value = 0.14;
 
-    windSource.connect(bandFilter);
-    bandFilter.connect(lowFilter);
+    windSource.connect(windBandFilter);
+    windBandFilter.connect(lowFilter);
     lowFilter.connect(windGain);
     windGain.connect(masterGain);
 
     windSource.start();
     lfoOsc.start();
+    applyWindAudioLevel();
     return ctx;
   }
 
-  function ringBell() {
+  function triggerBell() {
     if (!ctx || muted || !isPlaying || ctx.state !== 'running') return;
     const now = ctx.currentTime;
 
@@ -505,7 +579,7 @@ export function createAmbientAudio() {
     const baseFreq = bellToggle % 2 === 0 ? 293.66 : 392.0;
     bellToggle++;
 
-    // Authentic bronze temple bell harmonic ratios & relative decay times
+    // Authentic bronze temple bell harmonic ratios & relative decay times (6 inharmonic partials)
     const partials = [
       { ratio: 0.5, amp: 0.06, decay: 6.8 },
       { ratio: 1.0, amp: 0.14, decay: 6.2 },
@@ -537,15 +611,201 @@ export function createAmbientAudio() {
     }
   }
 
+  /**
+   * Procedural conch (shankh) swell: detuned low harmonics routed through a slowly rising
+   * narrow resonant bandpass formant + gentle breath noise (calm A/S/R envelope).
+   */
+  function playShankhSwell() {
+    if (!ctx || muted || !isPlaying || ctx.state !== 'running') return;
+    if (currentMood !== 'night' && currentMood !== 'twilight') return;
+    const now = ctx.currentTime;
+    const attack = 1.4;
+    const sustain = 3.0;
+    const release = 2.6;
+    const total = attack + sustain + release;
+
+    const shankhBus = ctx.createGain();
+    shankhBus.gain.setValueAtTime(0.0001, now);
+    shankhBus.gain.exponentialRampToValueAtTime(0.11, now + attack);
+    shankhBus.gain.setValueAtTime(0.105, now + attack + sustain);
+    shankhBus.gain.exponentialRampToValueAtTime(0.0001, now + total);
+    shankhBus.connect(masterGain);
+
+    const formant = ctx.createBiquadFilter();
+    formant.type = 'bandpass';
+    formant.Q.value = 5.5;
+    formant.frequency.setValueAtTime(420, now);
+    formant.frequency.exponentialRampToValueAtTime(680, now + attack + sustain * 0.65);
+    formant.frequency.exponentialRampToValueAtTime(560, now + total);
+    formant.connect(shankhBus);
+
+    // Subtle human-blown vibrato
+    const vibOsc = ctx.createOscillator();
+    const vibGain = ctx.createGain();
+    vibOsc.type = 'sine';
+    vibOsc.frequency.value = 4.4;
+    vibGain.gain.setValueAtTime(0.0, now);
+    vibGain.gain.linearRampToValueAtTime(2.2, now + attack + 0.5);
+    vibOsc.connect(vibGain);
+
+    const voices = [
+      { type: 'sawtooth', freq: 233.08, gain: 0.48 },
+      { type: 'triangle', freq: 234.15, gain: 0.40 },
+      { type: 'sine', freq: 466.16, gain: 0.24 },
+    ];
+    for (const v of voices) {
+      const osc = ctx.createOscillator();
+      osc.type = v.type;
+      osc.frequency.setValueAtTime(v.freq * 0.96, now);
+      osc.frequency.exponentialRampToValueAtTime(v.freq, now + attack * 0.9);
+      osc.frequency.setValueAtTime(v.freq * 1.01, now + attack + sustain);
+      osc.frequency.exponentialRampToValueAtTime(v.freq * 0.97, now + total);
+      vibGain.connect(osc.frequency);
+
+      const vg = ctx.createGain();
+      vg.gain.value = v.gain;
+      osc.connect(vg);
+      vg.connect(formant);
+      osc.start(now);
+      osc.stop(now + total + 0.15);
+    }
+    vibOsc.start(now);
+    vibOsc.stop(now + total + 0.15);
+
+    // Gentle filtered breath noise layer
+    if (pinkNoiseBuf) {
+      const breath = ctx.createBufferSource();
+      breath.buffer = pinkNoiseBuf;
+      breath.loop = true;
+      const breathBp = ctx.createBiquadFilter();
+      breathBp.type = 'bandpass';
+      breathBp.frequency.setValueAtTime(980, now);
+      breathBp.frequency.linearRampToValueAtTime(1260, now + attack + sustain * 0.5);
+      breathBp.Q.value = 2.4;
+      const breathGain = ctx.createGain();
+      breathGain.gain.value = 0.036;
+      breath.connect(breathBp);
+      breathBp.connect(breathGain);
+      breathGain.connect(shankhBus);
+      breath.start(now);
+      breath.stop(now + total + 0.15);
+    }
+  }
+
+  /**
+   * Procedural rhythmic manjra (soft brass aarti hand-cymbals): high metallic inharmonic
+   * chime cluster in a calm ~100 BPM cadence, active exclusively in 'night' mood.
+   */
+  function playManjraStrike(accent = 1.0) {
+    if (!ctx || muted || !isPlaying || ctx.state !== 'running') return;
+    if (currentMood !== 'night' || !manjraFilter) return;
+    const now = ctx.currentTime;
+
+    const partials = [
+      { freq: 2400, amp: 0.30, decay: 0.32 },
+      { freq: 3850, amp: 0.24, decay: 0.26 },
+      { freq: 5100, amp: 0.18, decay: 0.21 },
+      { freq: 6700, amp: 0.12, decay: 0.16 },
+    ];
+
+    const bus = ctx.createGain();
+    const peak = Math.max(0.008, 0.028 * accent);
+    bus.gain.setValueAtTime(0.0001, now);
+    bus.gain.linearRampToValueAtTime(peak, now + 0.006);
+    bus.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
+    bus.connect(manjraFilter);
+
+    for (const p of partials) {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(p.freq, now);
+      const pg = ctx.createGain();
+      pg.gain.setValueAtTime(p.amp, now);
+      pg.gain.exponentialRampToValueAtTime(0.0001, now + p.decay);
+      osc.connect(pg);
+      pg.connect(bus);
+      osc.start(now);
+      osc.stop(now + p.decay + 0.05);
+    }
+  }
+
   function scheduleNextBell() {
-    clearTimeout(bellTimer);
-    if (!isPlaying) return;
+    if (bellTimer !== null) clearTimeout(bellTimer);
+    bellTimer = null;
+    if (!isPlaying || muted) return;
     // Peaceful irregular chime every 12 to 18 seconds
     const delayMs = 12000 + Math.random() * 6000;
     bellTimer = setTimeout(() => {
-      ringBell();
+      bellTimer = null;
+      triggerBell();
       scheduleNextBell();
     }, delayMs);
+  }
+
+  function scheduleNextShankh(initialDelayMs = null) {
+    if (shankhTimer !== null) clearTimeout(shankhTimer);
+    shankhTimer = null;
+    if (!isPlaying || muted) return;
+    if (currentMood !== 'night' && currentMood !== 'twilight') return;
+    // Spaced tastefully every ~28-40 seconds (shorter intro on mood entry)
+    const delayMs = initialDelayMs !== null ? initialDelayMs : 28000 + Math.random() * 12000;
+    shankhTimer = setTimeout(() => {
+      shankhTimer = null;
+      playShankhSwell();
+      scheduleNextShankh();
+    }, delayMs);
+  }
+
+  function scheduleNextManjra(initialDelayMs = null) {
+    if (manjraTimer !== null) clearTimeout(manjraTimer);
+    manjraTimer = null;
+    if (!isPlaying || muted || currentMood !== 'night') return;
+    // Calm aarti cadence (~100 BPM => 600 ms per beat) with subtle 4-beat accents
+    const accents = [1.0, 0.45, 0.72, 0.50];
+    const delayMs = initialDelayMs !== null ? initialDelayMs : 600;
+    manjraTimer = setTimeout(() => {
+      manjraTimer = null;
+      const accent = accents[manjraBeat % accents.length];
+      manjraBeat++;
+      playManjraStrike(accent);
+      scheduleNextManjra(600);
+    }, delayMs);
+  }
+
+  function startActiveSchedulers(introMoodDelay = false) {
+    scheduleNextBell();
+    clearMoodTimers();
+    if (currentMood === 'night' || currentMood === 'twilight') {
+      scheduleNextShankh(introMoodDelay ? 2400 + Math.random() * 1200 : null);
+    }
+    if (currentMood === 'night') {
+      manjraBeat = 0;
+      scheduleNextManjra(introMoodDelay ? 1200 : null);
+    }
+  }
+
+  function setMood(moodId) {
+    const nextMood = typeof moodId === 'string' && moodId.length > 0 ? moodId : 'sunny';
+    const changed = nextMood !== currentMood;
+    currentMood = nextMood;
+    if (!isPlaying || muted) return;
+    if (changed) {
+      clearMoodTimers();
+      if (currentMood === 'night' || currentMood === 'twilight') {
+        scheduleNextShankh(2400 + Math.random() * 1200);
+      }
+      if (currentMood === 'night') {
+        manjraBeat = 0;
+        scheduleNextManjra(1200);
+      }
+    }
+  }
+
+  function setWindStrength(mult) {
+    const num = Number(mult);
+    if (!Number.isFinite(num)) return;
+    windMultiplier = Math.max(0.15, Math.min(3.0, num));
+    applyWindAudioLevel();
   }
 
   function start() {
@@ -554,25 +814,33 @@ export function createAmbientAudio() {
     if (audioCtx.state === 'suspended') {
       audioCtx.resume().catch(() => {});
     }
+    const wasPlaying = isPlaying;
     isPlaying = true;
     const targetVol = muted ? 0.0 : 0.65;
     masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
     masterGain.gain.setTargetAtTime(targetVol, audioCtx.currentTime, 0.25);
 
-    if (!muted) {
-      // Gentle welcome chime shortly after unmuting
-      setTimeout(() => {
-        if (!muted && isPlaying) ringBell();
-      }, 650);
+    if (welcomeBellTimer !== null) {
+      clearTimeout(welcomeBellTimer);
+      welcomeBellTimer = null;
     }
-    scheduleNextBell();
+
+    if (!muted) {
+      if (!wasPlaying) {
+        // Store 650ms welcome chime timer so stop()/dispose()/mute clear it cleanly
+        welcomeBellTimer = setTimeout(() => {
+          welcomeBellTimer = null;
+          if (!muted && isPlaying) triggerBell();
+        }, 650);
+      }
+      startActiveSchedulers(true);
+    }
     return true;
   }
 
   function stop() {
     isPlaying = false;
-    clearTimeout(bellTimer);
-    bellTimer = null;
+    clearAllTimers();
     if (ctx && masterGain) {
       masterGain.gain.cancelScheduledValues(ctx.currentTime);
       masterGain.gain.setTargetAtTime(0.0, ctx.currentTime, 0.18);
@@ -580,20 +848,38 @@ export function createAmbientAudio() {
   }
 
   function setMuted(flag) {
-    muted = Boolean(flag);
+    const nextMuted = Boolean(flag);
+    const wasMuted = muted;
+    muted = nextMuted;
+
     if (!muted && !isPlaying) {
+      // Lazy start handles welcome bell once at 650ms — avoids double bell!
       start();
       return;
     }
-    if (ctx && masterGain) {
-      if (!muted && ctx.state === 'suspended') {
+    if (muted) {
+      clearAllTimers();
+      if (ctx && masterGain) {
+        masterGain.gain.cancelScheduledValues(ctx.currentTime);
+        masterGain.gain.setTargetAtTime(0.0, ctx.currentTime, 0.22);
+      }
+      return;
+    }
+    if (ctx && masterGain && wasMuted) {
+      if (ctx.state === 'suspended') {
         ctx.resume().catch(() => {});
       }
       masterGain.gain.cancelScheduledValues(ctx.currentTime);
-      masterGain.gain.setTargetAtTime(muted ? 0.0 : 0.65, ctx.currentTime, 0.22);
-      if (!muted) {
-        ringBell();
+      masterGain.gain.setTargetAtTime(0.65, ctx.currentTime, 0.22);
+      if (welcomeBellTimer !== null) {
+        clearTimeout(welcomeBellTimer);
+        welcomeBellTimer = null;
       }
+      welcomeBellTimer = setTimeout(() => {
+        welcomeBellTimer = null;
+        if (!muted && isPlaying) triggerBell();
+      }, ctx.state === 'running' ? 40 : 280);
+      startActiveSchedulers(true);
     }
   }
 
@@ -609,6 +895,31 @@ export function createAmbientAudio() {
       lfoOsc.disconnect();
       lfoOsc = null;
     }
+    if (lfoDepth) {
+      lfoDepth.disconnect();
+      lfoDepth = null;
+    }
+    if (windBandFilter) {
+      windBandFilter.disconnect();
+      windBandFilter = null;
+    }
+    if (windGain) {
+      windGain.disconnect();
+      windGain = null;
+    }
+    if (manjraFilter) {
+      manjraFilter.disconnect();
+      manjraFilter = null;
+    }
+    if (masterGain) {
+      masterGain.disconnect();
+      masterGain = null;
+    }
+    if (compressor) {
+      compressor.disconnect();
+      compressor = null;
+    }
+    pinkNoiseBuf = null;
     if (ctx) {
       ctx.close().catch(() => {});
       ctx = null;
@@ -619,9 +930,12 @@ export function createAmbientAudio() {
     start,
     stop,
     setMuted,
-    ringBell,
     isMuted: () => muted,
     isPlaying: () => isPlaying,
+    setMood,
+    setWindStrength,
+    triggerBell,
+    ringBell: triggerBell,
     dispose,
   };
 }
@@ -668,11 +982,11 @@ export function createOptionalDevotees() {
     { x: 3.8, zA: 23.5, zB: 48.0, axis: 'z', speed: 0.88, phase: 0.85, colorIdx: 3 },
     { x: -3.7, zA: 27.5, zB: 44.0, axis: 'z', speed: 0.72, phase: 0.51, colorIdx: 4 },
     { x: 2.5, zA: 38.0, zB: 56.0, axis: 'z', speed: 0.95, phase: 0.22, colorIdx: 5 },
-    // Rear cream-tiled garden path strolling
-    { z: -28.5, xA: -18.0, xB: 18.0, axis: 'x', speed: 0.80, phase: 0.18, colorIdx: 0 },
-    { z: -33.0, xA: -22.0, xB: 22.0, axis: 'x', speed: 0.74, phase: 0.68, colorIdx: 3 },
-    { z: -37.5, xA: -16.0, xB: 16.0, axis: 'x', speed: 0.68, phase: 0.44, colorIdx: 1 },
-    { z: -30.5, xA: -12.0, xB: 12.0, axis: 'x', speed: 0.86, phase: 0.91, colorIdx: 5 },
+    // Rear cream-tiled axial walkway & wide open interlocking aprons (clear of mandir -32.5, steps -35.7, beds & planters!)
+    { x: -1.15, zA: -42.0 + REAR_SHIFT_Z, zB: -24.8 + REAR_SHIFT_Z, axis: 'z', speed: 0.78, phase: 0.18, colorIdx: 0 },
+    { x: 1.15, zA: -41.5 + REAR_SHIFT_Z, zB: -25.2 + REAR_SHIFT_Z, axis: 'z', speed: 0.74, phase: 0.68, colorIdx: 3 },
+    { z: -41.5 + REAR_SHIFT_Z, xA: -20.0, xB: -6.5, axis: 'x', speed: 0.68, phase: 0.44, colorIdx: 1 },
+    { z: -41.5 + REAR_SHIFT_Z, xA: 6.5, xB: 20.0, axis: 'x', speed: 0.82, phase: 0.91, colorIdx: 5 },
   ];
 
   const walkers = walkerSpecs.map((spec, idx) => {
@@ -696,7 +1010,7 @@ export function createOptionalDevotees() {
     head.position.y = 1.56 * heightScale;
 
     fig.add(shadow, robe, torso, head);
-    fig.position.y = 0.64; // elevated campus walkway datum
+    fig.position.y = WALKWAY_Y; // elevated campus walkway datum
     group.add(fig);
 
     return { fig, spec, idx };
@@ -726,7 +1040,7 @@ export function createOptionalDevotees() {
         fig.rotation.y = goingRight ? Math.PI * 0.5 : -Math.PI * 0.5;
       }
       // Gentle natural strolling bob
-      fig.position.y = 0.64 + Math.abs(Math.sin(elapsed * 4.4 + idx * 1.7)) * 0.022;
+      fig.position.y = WALKWAY_Y + Math.abs(Math.sin(elapsed * 4.4 + idx * 1.7)) * 0.022;
     }
   }
 
@@ -977,11 +1291,35 @@ export function createRealisticWaterSurface(width = 2.6, depth = 12.0, moodId = 
   let targetGlint = pal.glint;
   let targetCloud = pal.cloud;
   let lastElapsed = 0;
+  let hasSunOverride = false;
+  const overrideSunDir = new THREE.Vector3();
+
+  function setSunDirectionOverride(dir) {
+    if (!dir) {
+      clearSunDirectionOverride();
+      return;
+    }
+    if (Array.isArray(dir)) {
+      overrideSunDir.set(dir[0], dir[1], dir[2]);
+    } else {
+      overrideSunDir.copy(dir);
+    }
+    if (overrideSunDir.lengthSq() < 1e-8) return;
+    overrideSunDir.normalize();
+    hasSunOverride = true;
+    targetSunDir.copy(overrideSunDir);
+    uniforms.uSunDir.value.copy(overrideSunDir);
+  }
+
+  function clearSunDirectionOverride() {
+    hasSunOverride = false;
+  }
 
   function setMood(nextMoodId, immediate = false) {
     const nextCfg = SKY_MOODS[nextMoodId] || SKY_MOODS.sunny;
     const nextPal = getWaterPaletteForMood(nextCfg.id);
 
+    hasSunOverride = false;
     targetSunDir.set(...nextCfg.sunDir).normalize();
     targetSunColor.setHex(nextCfg.sunColor);
     targetSkyZenith.setHex(nextCfg.zenithColor);
@@ -1013,7 +1351,12 @@ export function createRealisticWaterSurface(width = 2.6, depth = 12.0, moodId = 
       uniforms.uWind.value.set(wind.x, wind.z);
     }
 
-    uniforms.uSunDir.value.lerp(targetSunDir, blend).normalize();
+    if (hasSunOverride) {
+      targetSunDir.copy(overrideSunDir);
+      uniforms.uSunDir.value.copy(overrideSunDir);
+    } else {
+      uniforms.uSunDir.value.lerp(targetSunDir, blend).normalize();
+    }
     uniforms.uSunColor.value.lerp(targetSunColor, blend);
     uniforms.uSkyZenith.value.lerp(targetSkyZenith, blend);
     uniforms.uSkyHorizon.value.lerp(targetSkyHorizon, blend);
@@ -1027,6 +1370,8 @@ export function createRealisticWaterSurface(width = 2.6, depth = 12.0, moodId = 
     mesh,
     material,
     setMood,
+    setSunDirectionOverride,
+    clearSunDirectionOverride,
     update,
     dispose() {
       geometry.dispose();
@@ -1110,14 +1455,14 @@ export function createFallingPetals(count = 64) {
     let baseX;
     let baseZ;
     if (i % 4 === 0) {
-      // Rear lush garden lawn
+      // Rear lush garden lawn (shifted by REAR_SHIFT_Z to [-38 .. -56], clear of v4 mandir & steps!)
       baseX = (r1 - 0.5) * 44.0;
-      baseZ = -26.0 - r2 * 18.0;
+      baseZ = -26.0 + REAR_SHIFT_Z - r2 * 18.0;
     } else {
-      // Left & right flanking forecourt gardens beside walkway & reflecting channels
+      // Left & right flanking forecourt gardens beside walkway & reflecting channels (clear of front terrace!)
       const side = i % 2 === 0 ? -1 : 1;
       baseX = side * (6.8 + r1 * 18.0);
-      baseZ = 14.0 + r2 * 38.0;
+      baseZ = 20.0 + r2 * 32.0;
     }
 
     const isLeaf = i % 7 === 5 || i % 7 === 6;
@@ -1150,7 +1495,7 @@ export function createFallingPetals(count = 64) {
     for (let i = 0; i < n; i++) {
       const p = petals[i];
       const cycle = ((elapsed * p.fallSpeed) / p.maxHeight + p.phase / (Math.PI * 2.0)) % 1.0;
-      const y = 0.68 + (1.0 - cycle) * p.maxHeight;
+      const y = WALKWAY_Y + 0.04 + (1.0 - cycle) * p.maxHeight;
 
       const windDrift = cycle * 4.5 * (0.65 + 0.5 * wStr);
       const swayX = Math.sin(elapsed * p.swayFreq + p.phase) * p.driftAmp * 0.55;

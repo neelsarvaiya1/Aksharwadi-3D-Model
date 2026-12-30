@@ -12,6 +12,14 @@
  *      returns { group, update(elapsed, wind), dispose(), stats }
  */
 import * as THREE from 'three';
+import {
+  WALKWAY_Y,
+  REAR_SHIFT_Z,
+  AKSHAR_DWAR_POS,
+  PALM_POSITIONS,
+  SPHERICAL_REAR_TREES,
+  CANOPY_TREE_POSITIONS,
+} from '../templeLayout.js';
 
 /* -------------------------------------------------------------------------- */
 /*  Deterministic Seeded PRNG                                                 */
@@ -28,28 +36,12 @@ function makeRng(seed = 2026) {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Default Campus Layout Fallbacks (aligned with templeLayout.js)            */
+/*  Default Campus Layout Fallbacks (derived from v4 templeLayout.js)         */
 /* -------------------------------------------------------------------------- */
 
-const DEFAULT_PALM_POSITIONS = [
-  [-11.2, 58.0], [11.2, 58.0],
-  [-30, 38], [30, 38], [-32, 24], [32, 24],
-  [-30, 8], [30, 8], [-28, -8], [28, -8],
-  [-9.8, -26.5], [9.8, -26.5], [-16.0, -30.5], [16.0, -30.5],
-];
-
-const DEFAULT_SPHERICAL_TREES = [
-  [-11.5, -36.5, 1.35],
-  [11.5, -36.5, 1.35],
-];
-
-const DEFAULT_CANOPY_TREES = [
-  [-34, 42, 1.4], [-36, 26, 1.5], [-28, 14, 1.65],
-  [34, 42, 1.2], [36, 18, 1.35], [31, 4, 1.3],
-  [-36, -18, 1.45], [36, -18, 1.4],
-  [-28, -32, 1.4], [28, -32, 1.35],
-  [31, 64, 1.45],
-];
+const DEFAULT_PALM_POSITIONS = PALM_POSITIONS;
+const DEFAULT_SPHERICAL_TREES = SPHERICAL_REAR_TREES;
+const DEFAULT_CANOPY_TREES = CANOPY_TREE_POSITIONS;
 
 /* -------------------------------------------------------------------------- */
 /*  Procedural Blossom Rosette Alpha Texture (Marigold / Rose / Jasmine)      */
@@ -486,11 +478,11 @@ function createGardenBench(geos, woodMat, ironMat) {
 /* -------------------------------------------------------------------------- */
 
 export function createBiophilicCampusFoliage(textures = {}, layouts = {}) {
-  const walkwayY = layouts.walkwayY ?? 0.64;
+  const walkwayY = layouts.walkwayY ?? WALKWAY_Y;
   const palmPositions = layouts.palmPositions ?? DEFAULT_PALM_POSITIONS;
   const sphericalTrees = layouts.sphericalTrees ?? DEFAULT_SPHERICAL_TREES;
   const canopyTrees = layouts.canopyTrees ?? DEFAULT_CANOPY_TREES;
-  const aksharDwarPos = layouts.aksharDwarPos ?? [0, walkwayY, 59.5];
+  const aksharDwarPos = layouts.aksharDwarPos ?? AKSHAR_DWAR_POS;
   const leafScale = Math.max(0.25, Math.min(1.5, Number(layouts.leafScale ?? 1.0)));
 
   const group = new THREE.Group();
@@ -684,7 +676,7 @@ export function createBiophilicCampusFoliage(textures = {}, layouts = {}) {
 
   for (let i = 0; i < palmPositions.length; i++) {
     const [px, pz] = palmPositions[i];
-    const isYoung = pz < -20; // Rear Photo 5-7 young lush fan/pinnate palms!
+    const isYoung = pz < (-20 + REAR_SHIFT_Z); // Rear Photo 5-7 young lush fan/pinnate palms!
     const arch = isYoung ? youngTrunk : (i % 2 === 0 ? tallTrunkA : tallTrunkB);
     const rotY = rng() * Math.PI * 2;
     const sc = isYoung ? (0.95 + (i % 2) * 0.22) : (0.90 + (i % 3) * 0.08);
@@ -886,13 +878,13 @@ export function createBiophilicCampusFoliage(textures = {}, layouts = {}) {
     { x: aksharDwarPos[0] + 8.9, y: walkwayY, z: aksharDwarPos[2] + 1.5, large: true },
   ];
 
-  // Lining the rear cream-tiled axial walkway (8ekiki.jpg!)
+  // Lining the rear cream-tiled axial walkway (8ekiki.jpg — shifted by REAR_SHIFT_Z!)
   for (const side of [-1, 1]) {
     for (const pz of [-26.2, -28.9, -31.6, -34.3, -37.0, -39.7, -42.4]) {
       potPositions.push({
         x: side * 4.55 + (rng() - 0.5) * 0.14,
         y: walkwayY,
-        z: pz,
+        z: pz + REAR_SHIFT_Z,
         large: false,
       });
     }
@@ -1143,7 +1135,7 @@ export function createBiophilicCampusFoliage(textures = {}, layouts = {}) {
 
   for (const side of [-1, 1]) {
     const rx = side * 3.4;
-    const rz = -34.5;
+    const rz = -34.5 + REAR_SHIFT_Z; // -46.5 -> Z in [-55.8, -37.2], clears rear steps (-35.7) by 1.5m
     const curb = new THREE.Mesh(rearCurbGeo, brickMat);
     curb.position.set(rx, walkwayY + 0.12, rz);
     curb.castShadow = true;
@@ -1157,7 +1149,7 @@ export function createBiophilicCampusFoliage(textures = {}, layouts = {}) {
     // Dense organic border shrubs + warm flowering tufts along rear walkway
     const shrubSteps = 10;
     for (let s = 0; s < shrubSteps; s++) {
-      const sz = -25.9 - s * 1.9;
+      const sz = -25.9 + REAR_SHIFT_Z - s * 1.9; // -37.9 .. -55.0
       scatterShrubDome(
         rx + (rng() - 0.5) * 0.22,
         walkwayY + 0.22,

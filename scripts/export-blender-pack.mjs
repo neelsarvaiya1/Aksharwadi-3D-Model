@@ -25,15 +25,19 @@ for (const file of scripts) {
   fs.copyFileSync(path.join(root, 'public', 'models', `${base}.glb`), glbPath);
 }
 
-const guide = `# Open Aksharwadi BAPS Mandir in Blender 3D
+const guide = `# Open Aksharwadi BAPS Mandir (v4) in Blender 3D
 
 1. Open **Blender 3.6 / 4.x**.
 2. Go to **File → Import → glTF 2.0 (.glb/.gltf)** and select any file in this folder (recommended — preserves smooth normals, instancing, hierarchy groups, and baked crevice AO \`COLOR_0\`):
-   - \`mandir_superstructure.glb\` — 5-Shikhar Mandir, ribbed domes, eaves corbels, 3 rear Samaran bastions
-   - \`jagati_plinth.glb\` — Open marble terrace, dark center runner, broad front stairs & steel rails
-   - \`akshar_dwar.glb\` — Free-standing triple-arched Akshar Dwar with spoked hollow Makara-Torana crowns
-   - \`garbhagruha_sinhasan.glb\` — Triple shrines, Sinhasans, brass bells & diya stands
-   - \`carved_column.glb\`, \`torana_arch.glb\`, \`jaali_screen.glb\`, \`parikrama_chhatri.glb\`
+   - \`mandir_superstructure.glb\` — 5-Shikhar Mandir (24.4 m peak), 12 domes (7 hollow), mandovar bands, eaves corbels, 3 rear Samaran bastions
+   - \`jagati_plinth.glb\` — 39.0 × 51.5 m open marble terrace, 7 molded frieze tiers, dark center runner, front/rear stairs & steel rails
+   - \`akshar_dwar.glb\` — Free-standing triple-arched Akshar Dwar with ogival scroll-ribbed Makara-Torana crowns & pillared mini-chhatris
+   - \`garbhagruha_sinhasan.glb\` — Triple marble/gold Sinhasan shrines, 5 brass hanging bells & 6 sanctuary lampstands
+   - \`carved_column.glb\`, \`torana_arch.glb\`, \`jaali_screen.glb\`, \`parikrama_chhatri.glb\`, \`campus_colonnade_bay.glb\`
+   - \`carved_figure.glb\` — Stylized standing relief murti in arched stone niche stele (125× instanced)
+   - \`gavaksh.glb\` — Carved stone diamond-jaali lattice window (20× instanced)
+   - \`jharukha.glb\` — Projecting 4-colonnette carved stone balcony (21× instanced)
+   - \`clay_lamp_saucer.glb\` — Traditional terracotta oil lamp saucer (152× instanced)
 3. For Cycles baking or custom sculpting, \`*.obj\` meshes are also included alongside every \`.glb\`.
 4. To display Sculta's baked crevice Ambient Occlusion in Blender: plug a **Color Attribute (\`Col\`)** node into a **Mix (Multiply)** node feeding **Principled BSDF → Base Color**.
 `;

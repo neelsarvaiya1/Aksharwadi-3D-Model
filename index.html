@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Aksharwadi BAPS Mandir — Bhavnagar 3D Replica</title>
     <link
       rel="icon"
@@ -11,12 +11,12 @@
     />
     <meta
       name="description"
-      content="Photorealistic 5-shikhar interactive 3D replica of BAPS Shri Swaminarayan Mandir (Aksharwadi), Bhavnagar with Akshar Dwar, Nilkanth Varni, sky physics, terrain, and Three.js / Babylon.js WebGPU engines."
+      content="Interactive Three.js v4 3D replica of BAPS Shri Swaminarayan Mandir (Aksharwadi), Bhavnagar with official 80 ft proportions, 12 domes, 136 pillars, bilingual English/Gujarati learning tour, 12 hotspots, History card, and Aarti Night diyas."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600&family=Noto+Sans+Devanagari:wght@600;700&family=Noto+Sans+Gujarati:wght@600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600&family=Noto+Sans+Devanagari:wght@600;700&family=Noto+Sans+Gujarati:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
   </head>
@@ -27,92 +27,272 @@
     <div id="loading-overlay" role="status" aria-live="polite">
       <div class="loader-card">
         <div class="loader-crest" aria-hidden="true"></div>
-        <h2 class="loader-title">Aksharwadi Mandir</h2>
-        <p class="loader-sub">Building 5-shikhar mandir, Akshar Dwar &amp; Nilkanth Varni…</p>
+        <h2 class="loader-title" data-i18n="loader.title">Aksharwadi Mandir</h2>
+        <p class="loader-sub" data-i18n="loader.subtitle">
+          Preparing the 5-shikhar mandir, Akshar Dwar &amp; Nilkanth Varni…
+        </p>
         <div class="loader-track">
           <div id="loader-bar" class="loader-bar"></div>
         </div>
-        <span id="loader-status" class="loader-status">Detecting GPU acceleration…</span>
+        <span id="loader-status" class="loader-status" data-i18n="loader.status">
+          Detecting GPU acceleration…
+        </span>
       </div>
     </div>
 
-    <!-- Top-left minimal nameplate + GPU & live world toggles -->
+    <!-- Top-left minimal nameplate & 6 compact primary actions -->
     <header class="hud-top-left">
       <div class="brand-card">
-        <h1>Aksharwadi Mandir</h1>
-        <p>BAPS Shri Swaminarayan · Bhavnagar</p>
+        <h1 data-i18n="brand.title">Aksharwadi Mandir</h1>
+        <p data-i18n="brand.subtitle">Bhavnagar · 3D Tribute</p>
       </div>
-      <div class="gpu-row">
-        <button id="btn-settings-toggle" class="chip-btn" type="button" aria-expanded="false" aria-controls="settings-panel">
-          <span id="gpu-dot" class="status-dot"></span>
-          <span id="gpu-summary">GPU · 60 FPS</span>
+
+      <div class="action-row" role="toolbar" aria-label="Primary controls">
+        <button
+          id="btn-settings-toggle"
+          class="chip-btn"
+          type="button"
+          aria-expanded="false"
+          aria-controls="settings-panel"
+        >
+          <span id="gpu-dot" class="status-dot" aria-hidden="true"></span>
+          <span data-i18n="btn.settings">Settings</span>
         </button>
-        <button id="btn-orbit-toggle" class="chip-btn" type="button" aria-pressed="false" title="Toggle slow orbit (O)">
-          Orbit
+        <button
+          id="btn-views-toggle"
+          class="chip-btn"
+          type="button"
+          aria-expanded="false"
+          aria-controls="camera-bar-drawer"
+          data-i18n="btn.views"
+        >
+          Views
         </button>
-        <button id="btn-audio-toggle" class="chip-btn" type="button" aria-pressed="false" title="Toggle ambient temple bells & breeze">
-          Bells Off
+        <button
+          id="btn-lang-toggle"
+          class="chip-btn chip-lang"
+          type="button"
+          aria-label="Switch language to Gujarati"
+        >
+          ગુજરાતી
         </button>
-        <button id="btn-devotees-toggle" class="chip-btn" type="button" aria-pressed="false" title="Toggle ambient visitors">
-          Visitors
+        <button
+          id="btn-tour-toggle"
+          class="chip-btn"
+          type="button"
+          aria-pressed="false"
+          aria-controls="tour-bar"
+          data-i18n="btn.tour"
+        >
+          Tour
+        </button>
+        <button
+          id="btn-labels-toggle"
+          class="chip-btn"
+          type="button"
+          aria-pressed="false"
+          aria-controls="hotspots-layer"
+          data-i18n="btn.labels"
+        >
+          Labels
+        </button>
+        <button
+          id="btn-history-toggle"
+          class="chip-btn"
+          type="button"
+          aria-haspopup="dialog"
+          aria-controls="history-modal"
+          data-i18n="btn.history"
+        >
+          History
         </button>
       </div>
 
-      <!-- Collapsible engine & graphics drawer -->
-      <section id="settings-panel" class="settings-panel" hidden aria-label="Engine and GPU settings">
+      <!-- Collapsible Settings Drawer (Lighting Moods, GPU Quality, Modes, Sliders, Hints) -->
+      <section
+        id="settings-panel"
+        class="settings-panel"
+        hidden
+        aria-label="Display, lighting and navigation settings"
+      >
         <div class="panel-group">
-          <span class="panel-label">Render Engine</span>
-          <div class="segmented" role="group" aria-label="Select 3D Engine">
-            <button id="btn-engine-three" class="seg-btn active" type="button">Three.js</button>
-            <button id="btn-engine-babylon" class="seg-btn" type="button">Babylon.js</button>
+          <span class="panel-label" data-i18n="settings.mood">Lighting Mood</span>
+          <div class="mood-grid" role="group" aria-label="Lighting Mood">
+            <button id="btn-mood-sunny" class="mood-btn active" type="button" data-mood="sunny">
+              Sunny Day
+            </button>
+            <button id="btn-mood-overcast" class="mood-btn" type="button" data-mood="overcast">
+              Overcast
+            </button>
+            <button id="btn-mood-sunset" class="mood-btn" type="button" data-mood="sunset">
+              Sunset
+            </button>
+            <button id="btn-mood-twilight" class="mood-btn" type="button" data-mood="twilight">
+              Twilight
+            </button>
+            <button id="btn-mood-night" class="mood-btn" type="button" data-mood="night">
+              Aarti Night
+            </button>
           </div>
-          <p id="api-detail" class="panel-meta">Initializing hardware pipeline…</p>
         </div>
 
         <div class="panel-group">
-          <span class="panel-label">GPU Quality</span>
-          <div class="segmented wrap" role="group" aria-label="Select GPU Quality">
-            <button id="btn-q-auto" class="seg-btn active" type="button">Auto</button>
-            <button id="btn-q-ultra" class="seg-btn" type="button">Ultra</button>
-            <button id="btn-q-high" class="seg-btn" type="button">High</button>
-            <button id="btn-q-balanced" class="seg-btn" type="button">Balanced</button>
+          <div class="slider-row">
+            <span class="panel-label" data-i18n="settings.quality">GPU Quality</span>
+            <span id="gpu-summary" class="slider-val">GPU · 60 FPS</span>
           </div>
+          <div class="segmented wrap" role="group" aria-label="Select GPU Quality">
+            <button id="btn-q-auto" class="seg-btn active" type="button" data-quality="auto">
+              Auto
+            </button>
+            <button id="btn-q-ultra" class="seg-btn" type="button" data-quality="ultra">
+              Ultra
+            </button>
+            <button id="btn-q-high" class="seg-btn" type="button" data-quality="high">
+              High
+            </button>
+            <button id="btn-q-balanced" class="seg-btn" type="button" data-quality="balanced">
+              Balanced
+            </button>
+          </div>
+          <p id="api-detail" class="panel-meta" data-i18n="settings.apiInit">
+            Initializing hardware pipeline…
+          </p>
           <p id="gpu-detail" class="panel-meta">—</p>
         </div>
 
         <div class="panel-group">
-          <div class="slider-row">
-            <label for="slider-wind" class="panel-label">Coastal Wind</label>
-            <span id="wind-val" class="slider-val">1.0×</span>
+          <span class="panel-label" data-i18n="settings.modes">Controls &amp; Modes</span>
+          <div class="mode-grid" role="group" aria-label="Controls and Modes">
+            <button
+              id="btn-orbit-toggle"
+              class="seg-btn mode-btn"
+              type="button"
+              aria-pressed="false"
+              title="Toggle slow orbit (O)"
+              data-i18n="btn.orbit"
+            >
+              Auto Orbit
+            </button>
+            <button
+              id="btn-audio-toggle"
+              class="seg-btn mode-btn"
+              type="button"
+              aria-pressed="false"
+              title="Toggle ambient temple bells, shankh, manjra &amp; coastal breeze"
+              data-i18n="btn.audioOff"
+            >
+              Aarti Sound Off
+            </button>
+            <button
+              id="btn-devotees-toggle"
+              class="seg-btn mode-btn"
+              type="button"
+              aria-pressed="false"
+              title="Toggle ambient visitors"
+              data-i18n="btn.visitors"
+            >
+              Visitors
+            </button>
+            <button
+              id="btn-ghost-toggle"
+              class="seg-btn mode-btn"
+              type="button"
+              aria-pressed="false"
+              title="Pass freely through walls and domes (flight mode)"
+              data-i18n="btn.ghost"
+            >
+              Free-Fly / Ghost
+            </button>
           </div>
-          <input id="slider-wind" class="sim-slider" type="range" min="0.2" max="2.5" step="0.1" value="1.0" />
         </div>
 
         <div class="panel-group">
           <div class="slider-row">
-            <label for="slider-sun" class="panel-label">Sun Angle</label>
-            <span id="sun-val" class="slider-val">Auto</span>
+            <label for="slider-wind" class="panel-label" data-i18n="settings.wind">
+              Coastal Wind
+            </label>
+            <span id="val-wind" class="slider-val">1.0×</span>
           </div>
-          <input id="slider-sun" class="sim-slider" type="range" min="8" max="78" step="1" value="47" />
+          <input
+            id="slider-wind"
+            class="sim-slider"
+            type="range"
+            min="0.2"
+            max="2.5"
+            step="0.1"
+            value="1.0"
+          />
+        </div>
+
+        <div class="panel-group">
+          <div class="slider-row">
+            <label for="slider-sun" class="panel-label" data-i18n="settings.sunAngle">
+              Sun Angle
+            </label>
+            <div class="slider-inline-actions">
+              <span id="val-sun" class="slider-val">Auto</span>
+              <button id="btn-sun-auto" class="mini-pill-btn" type="button" data-i18n="btn.auto">
+                Auto
+              </button>
+            </div>
+          </div>
+          <input
+            id="slider-sun"
+            class="sim-slider"
+            type="range"
+            min="8"
+            max="78"
+            step="1"
+            value="47"
+          />
         </div>
 
         <div class="panel-group panel-hints">
-          <span class="panel-label">Free-Roam Physics</span>
-          <p><strong>Double-tap</strong> anywhere to focus &amp; zoom · Drag to orbit · Right-drag/two-finger pan · <strong>WASD</strong> walk · <strong>Q/E</strong> fly · <strong>Shift</strong> sprint</p>
+          <span class="panel-label" data-i18n="settings.controlsLabel">Navigation Hints</span>
+          <p data-i18n="settings.controlsHint">
+            WASD move · Shift sprint · Q/E fly · Double-tap anywhere to focus &amp; zoom (0.15 m –
+            500 m) · Keys 1–9, 0, - switch views · O auto orbit · Free-Fly passes through walls &amp;
+            domes.
+          </p>
         </div>
+
+        <p class="panel-disclaimer" data-i18n="disclaimer">
+          Unofficial fan tribute · Not affiliated with BAPS
+        </p>
       </section>
     </header>
 
-    <!-- Top-right 5 photo-matched sky & lighting moods -->
-    <nav class="hud-top-right" aria-label="Sky and lighting mood">
-      <div class="mood-bar">
-        <button id="btn-mood-sunny" class="mood-btn active" type="button">Sunny</button>
-        <button id="btn-mood-overcast" class="mood-btn" type="button">Overcast</button>
-        <button id="btn-mood-sunset" class="mood-btn" type="button">Sunset</button>
-        <button id="btn-mood-twilight" class="mood-btn" type="button">Twilight</button>
-        <button id="btn-mood-night" class="mood-btn" type="button">Aarti Night</button>
+    <!-- 3D-to-2D projected tap-to-learn hotspots layer (hidden until Labels toggled) -->
+    <div id="hotspots-layer" class="hotspots-layer" aria-live="polite" hidden></div>
+
+    <!-- Single popup learning card for active hotspot -->
+    <aside
+      id="hotspot-card"
+      class="hotspot-card"
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby="hotspot-card-title"
+      hidden
+    >
+      <div class="hotspot-card-head">
+        <h2 id="hotspot-card-title" class="hotspot-card-title">Shikhar</h2>
+        <button
+          id="btn-hotspot-close"
+          class="icon-close-btn"
+          type="button"
+          aria-label="Close architectural detail card"
+        >
+          ×
+        </button>
       </div>
-    </nav>
+      <p id="hotspot-card-desc" class="hotspot-card-desc"></p>
+      <div class="hotspot-card-actions">
+        <button id="btn-hotspot-zoom" class="btn-primary" type="button" data-i18n="btn.zoomHere">
+          Zoom Here
+        </button>
+      </div>
+    </aside>
 
     <!-- Mobile virtual walk joystick (auto-shown on touch viewports) -->
     <div id="mobile-joystick" class="mobile-joystick" aria-label="Touch walk pad">
@@ -125,10 +305,143 @@
       <span id="view-toast-hint">Full Aksharwadi campus (double-tap anywhere to zoom)</span>
     </div>
 
-    <!-- Bottom camera view bar -->
-    <nav class="hud-bottom" aria-label="Camera views">
+    <!-- Guided Darshan Tour bar (hidden until Tour started) -->
+    <section id="tour-bar" class="tour-bar" aria-label="Guided Darshan Tour" hidden>
+      <div class="tour-bar-head">
+        <div class="tour-bar-meta">
+          <span id="tour-step-counter" class="tour-step-counter">1 / 5</span>
+          <h2 id="tour-step-title" class="tour-step-title">Akshar Dwar</h2>
+        </div>
+        <button
+          id="btn-tour-close"
+          class="icon-close-btn"
+          type="button"
+          aria-label="Close Guided Darshan Tour"
+        >
+          ×
+        </button>
+      </div>
+      <p id="tour-step-caption" class="tour-step-caption"></p>
+      <div class="tour-bar-controls">
+        <button id="btn-tour-prev" class="btn-secondary" type="button" data-i18n="tour.prev">
+          Prev
+        </button>
+        <button id="btn-tour-play" class="btn-primary" type="button" data-i18n="tour.pause">
+          Pause
+        </button>
+        <button id="btn-tour-next" class="btn-secondary" type="button" data-i18n="tour.next">
+          Next
+        </button>
+      </div>
+    </section>
+
+    <!-- Collapsible bottom Views drawer (hidden by default; toggled by #btn-views-toggle) -->
+    <nav id="camera-bar-drawer" class="hud-bottom" aria-label="Camera views" hidden>
       <div id="camera-bar" class="camera-bar"></div>
     </nav>
+
+    <!-- History Card Modal (accessible dialog, hidden by default) -->
+    <div
+      id="history-modal"
+      class="history-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="history-title"
+      hidden
+    >
+      <div class="history-backdrop" data-close-history="true"></div>
+      <div class="history-dialog" role="document">
+        <div class="history-head">
+          <div>
+            <h2 id="history-title" class="history-title">Aksharwadi Mandir History</h2>
+            <p id="history-subtitle" class="history-subtitle">
+              BAPS Shri Swaminarayan Mandir · Bhavnagar, Gujarat
+            </p>
+          </div>
+          <button
+            id="btn-history-close"
+            class="icon-close-btn"
+            type="button"
+            aria-label="Close history card"
+          >
+            ×
+          </button>
+        </div>
+
+        <div id="history-body" class="history-body">
+          <p id="history-intro" class="history-intro">
+            Constructed in traditional Nagara (Nagradi) architecture using pink stone from
+            Rajasthan, Aksharwadi in Bhavnagar stands as a serene landmark of devotion,
+            craftsmanship, and community service.
+          </p>
+
+          <h3 class="history-section-title" data-i18n="history.milestonesHeading">Key Dates</h3>
+          <div id="history-milestones" class="history-milestones">
+            <div class="history-milestone">
+              <strong>Foundation Stone</strong>
+              <span class="history-date">15 January 2002</span>
+              <p>Foundation-stone laying ceremony performed by Pramukh Swami Maharaj.</p>
+            </div>
+            <div class="history-milestone">
+              <strong>Murti-Pratishtha</strong>
+              <span class="history-date">19 May 2006 (V.S. 2062, Vaishakh vad 7)</span>
+              <p>
+                Consecration rituals performed by Pramukh Swami Maharaj for Shri Akshar Purushottam
+                Maharaj, and by senior sadhus for the remaining murtis.
+              </p>
+            </div>
+            <div class="history-milestone">
+              <strong>Devotees Attending</strong>
+              <span class="history-date">31,000+ devotees</span>
+              <p>More than 31,000 devotees gathered to witness the murti-pratishtha celebration.</p>
+            </div>
+          </div>
+
+          <h3 id="history-specs-heading" class="history-section-title">
+            Official Architecture &amp; Counts
+          </h3>
+          <dl id="history-stats" class="history-stats-grid">
+            <div><dt>Height</dt><dd>80 ft (~24.4 m)</dd></div>
+            <div><dt>Length</dt><dd>169 ft (~51.5 m)</dd></div>
+            <div><dt>Width</dt><dd>128 ft (~39.0 m)</dd></div>
+            <div><dt>Shikhars</dt><dd>5</dd></div>
+            <div><dt>Domes</dt><dd>12 (1 main + 6 large + 5 small)</dd></div>
+            <div><dt>Carved Pillars</dt><dd>136</dd></div>
+            <div><dt>Ornate Arches (Torans)</dt><dd>136</dd></div>
+            <div><dt>Gavakshs (Windows)</dt><dd>20</dd></div>
+            <div><dt>Jharukhas (Balconies)</dt><dd>21</dd></div>
+            <div><dt>Carved Murtis</dt><dd>125 (61 pillars · 40 mandovar · 24 ghummats)</dd></div>
+            <div><dt>Material &amp; Style</dt><dd>Pink stone from Rajasthan · Nagara / Nagradi</dd></div>
+          </dl>
+
+          <h3 id="history-deities-heading" class="history-section-title">Installed Deities</h3>
+          <ul id="history-deities" class="history-deities">
+            <li>Akshar Purushottam Maharaj</li>
+            <li>Ghanshyam Maharaj</li>
+            <li>Harikrishna Maharaj</li>
+            <li>Radha Krishna Dev</li>
+            <li>Ram Panchayatan</li>
+            <li>Shiv Panchayatan</li>
+            <li>Guru Parampara</li>
+          </ul>
+
+          <p id="history-record-note" class="history-note">
+            Architectural figures and consecration dates reflect the official BAPS 2006 Vicharan
+            record. This interactive 3D scene represents those verified proportions with 14
+            swallow-tail flags and 152 Aarti Night clay diyas.
+          </p>
+
+          <p id="history-disclaimer" class="history-disclaimer" data-i18n="disclaimer">
+            Unofficial fan tribute · Not affiliated with BAPS
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Subtle always-visible tribute disclaimer -->
+    <footer id="tribute-disclaimer" class="tribute-disclaimer" data-i18n="disclaimer">
+      Unofficial fan tribute · Not affiliated with BAPS
+    </footer>
 
     <script type="module" src="/src/main.js"></script>
   </body>

@@ -1,21 +1,14 @@
-# BAPS Aksharwadi Bhavnagar v3 — 4.2m Terracotta-Pink Arched Perimeter Colonnade Bay (n4s8oo.jpg)
+# BAPS Aksharwadi Bhavnagar v4 — 4.2m Terracotta-Pink Arched Perimeter Colonnade Bay
 terra_pink = (0.71, 0.44, 0.38)
 terra_dark = (0.58, 0.34, 0.29)
 
-# Stepped base plinth
 bay_base = box(4.2, 0.62, 0.48, z0=0.0) | bevel(top_rim, 0.04, segs=1) | mat("terra_dark", color=terra_dark, metallic=0.0, roughness=0.72) | vcolor(ao=0.30, low=(0.78,0.72,0.70), high=(1.0,0.99,0.98), axis=z, multiply=true) | group("colonnade_bay")
-
-# Twin octagonal carved flanking pillars
 _col_b = box(0.56, 0.56, 0.32, z0=0.48) | bevel(top_rim, 0.04, segs=1)
 _col_s = cyl(0.20, 2.75, segs=8, z0=0.80)
 _col_c = box(0.62, 0.62, 0.34, z0=3.55) | bevel(bottom_rim, 0.05, segs=1)
 _col_u = union([_col_b, _col_s, _col_c]) | mat("terra_pink", color=terra_pink, metallic=0.0, roughness=0.66) | smooth(angle=32) | vcolor(ao=0.32, low=(0.78,0.72,0.70), high=(1.0,0.99,0.98), axis=z, multiply=true)
 inst(_col_u, at=[(-1.82, 0, 0), (1.82, 0, 0)], group="colonnade_bay", name="pillars")
-
-# Scalloped 5-lobed terracotta arch spanning the bay
-bay_arch = extrude2d([(-2.1, 0), (2.1, 0), (2.1, -1.25), (1.62, -1.25), (1.585, -1.1436), (1.5432, -1.0326), (1.4996, -0.9216), (1.4565, -0.8163), (1.4131, -0.7217), (1.3661, -0.6409), (1.3106, -0.574), (1.1984, -0.4687), (1.0839, -0.37), (0.9699, -0.285), (0.857, -0.2199), (0.7432, -0.1778), (0.6254, -0.1581), (0.5006, -0.1563), (0.3541, -0.0923), (0.2105, -0.0435), (0.0698, -0.017), (-0.0698, -0.017), (-0.2105, -0.0435), (-0.3541, -0.0923), (-0.5006, -0.1563), (-0.6254, -0.1581), (-0.7432, -0.1778), (-0.857, -0.2199), (-0.9699, -0.285), (-1.0839, -0.37), (-1.1984, -0.4687), (-1.3106, -0.574), (-1.3661, -0.6409), (-1.4131, -0.7217), (-1.4565, -0.8163), (-1.4996, -0.9216), (-1.5432, -1.0326), (-1.585, -1.1436), (-1.62, -1.25), (-2.1, -1.25)], -0.22, 0.22, plane="xz") | move(0, 0, 4.95) | mat("terra_pink", color=terra_pink, metallic=0.0, roughness=0.64) | smooth(angle=35) | group("colonnade_bay")
-
-# Overhanging chhajja eave + fascia cornice + kangura merlons matching n4s8oo.jpg!
+bay_arch = extrude2d([(-2.1, 0), (2.1, 0), (2.1, -1.25), (1.62, -1.25), (1.5687, -1.0995), (1.5083, -0.9436), (1.4479, -0.7964), (1.3856, -0.6715), (1.3106, -0.574), (1.1526, -0.428), (0.9926, -0.3006), (0.8344, -0.2096), (0.6732, -0.1635), (0.5006, -0.1563), (0.2963, -0.0705), (0.0978, -0.0203), (-0.0978, -0.0203), (-0.2963, -0.0705), (-0.5006, -0.1563), (-0.6732, -0.1635), (-0.8344, -0.2096), (-0.9926, -0.3006), (-1.1526, -0.428), (-1.3106, -0.574), (-1.3856, -0.6715), (-1.4479, -0.7964), (-1.5083, -0.9436), (-1.5687, -1.0995), (-1.62, -1.25), (-2.1, -1.25)], -0.22, 0.22, plane="xz") | move(0, 0, 4.95) | mat("terra_pink", color=terra_pink, metallic=0.0, roughness=0.64) | smooth(angle=35) | group("colonnade_bay")
 bay_eave = box(4.2, 1.18, 0.22, z0=4.95) | bevel(bottom_rim, 0.06, segs=1) | mat("terra_dark", color=terra_dark, metallic=0.0, roughness=0.68) | group("colonnade_bay")
 bay_fascia = box(4.2, 0.56, 0.36, z0=5.17) | mat("terra_pink", color=terra_pink, metallic=0.0, roughness=0.66) | group("colonnade_bay")
 _km = extrude2d([(-0.22,0.0),(0.22,0.0),(0.22,0.28),(0.0,0.48),(-0.22,0.28)], -0.10, 0.10, plane="xz") | mat("terra_dark", color=terra_dark, metallic=0.0, roughness=0.64)

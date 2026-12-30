@@ -1,0 +1,36 @@
+# BAPS Aksharwadi Bhavnagar v4 — Reverent Standing Relief Murti in Arched Niche Stele (~0.78m H, <=900 tris)
+# Pivot: vertically centered (Z in [-0.39,+0.39]), back flush at Y=0, front relief faces -Y (glTF +Z)
+sandstone_ochre = (0.81, 0.58, 0.48)
+sandstone_dark = (0.63, 0.41, 0.33)
+sandstone_warm = (0.87, 0.68, 0.58)
+
+# Smooth arched stone niche stele w/ dark recessed cavity (strong AO contrast for gokqqb.jpg distance!)
+_st_out = extrude2d([(-0.17, -0.39), (0.17, -0.39), (0.17, 0.21), (0.1571, 0.2789), (0.1202, 0.3373), (0.0651, 0.3763), (0, 0.39), (-0.0651, 0.3763), (-0.1202, 0.3373), (-0.1571, 0.2789), (-0.17, 0.21)], -0.04, 0.06, plane="xz")
+_st_cav = extrude2d([(-0.125, -0.29), (0.125, -0.29), (0.125, 0.19), (0.1155, 0.2397), (0.0884, 0.2819), (0.0478, 0.3101), (0, 0.32), (-0.0478, 0.3101), (-0.0884, 0.2819), (-0.1155, 0.2397), (-0.125, 0.19)], -0.08, 0.02, plane="xz")
+stele_frame = _st_out | cut(_st_cav) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.68) | smooth(angle=40) | vcolor(ao=0.45, low=(0.64,0.58,0.52), high=(1.0,0.99,0.97), axis=z, multiply=true) | group("figure")
+stele_back = extrude2d([(-0.125, -0.29), (0.125, -0.29), (0.125, 0.19), (0.1155, 0.2397), (0.0884, 0.2819), (0.0478, 0.3101), (0, 0.32), (-0.0478, 0.3101), (-0.0884, 0.2819), (-0.1155, 0.2397), (-0.125, 0.19)], 0.015, 0.06, plane="xz") | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.72) | vcolor(ao=0.50, low=(0.56,0.50,0.45), high=(0.88,0.82,0.78), axis=z, multiply=true) | group("figure")
+
+# Stepped lotus asana pedestal
+_lot_b = box(0.28, 0.12, 0.055, at=(0, -0.04, -0.34))
+_lot_t = box(0.22, 0.10, 0.045, at=(0, -0.04, -0.29))
+pedestal = union([_lot_b, _lot_t]) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.60) | smooth(angle=35) | group("figure")
+
+# Reverent stylized standing relief murti (pleated dhoti, waist sash, torso, graceful bent anjali arms, head, mukuta)
+_robe = revolve([(0,0.0), (0.088,0.0), (0.082,0.12), (0.068,0.22), (0.052,0.27), (0,0.27)], segs=8) | scale(1.0, 0.62, 1.0) | move(0, -0.025, -0.27)
+_sash = torus(0.058, 0.012, segs=8, rings=3) | scale(1.05, 0.65, 1.0) | move(0, -0.028, -0.012)
+_torso = revolve([(0,0.0), (0.054,0.0), (0.072,0.085), (0.084,0.14), (0.052,0.168), (0.032,0.188), (0,0.188)], segs=8) | scale(1.0, 0.64, 1.0) | move(0, -0.025, -0.005)
+_uarm_l = cyl(0.021, 0.105, segs=5, at=(-0.068, -0.030, 0.112)) | rot(0, 14, 0)
+_uarm_r = cyl(0.021, 0.105, segs=5, at=(0.068, -0.030, 0.112)) | rot(0, -14, 0)
+_farm_l = cyl(0.017, 0.082, segs=5, at=(-0.042, -0.046, 0.078)) | rot(12, 62, 0)
+_farm_r = cyl(0.017, 0.082, segs=5, at=(0.042, -0.046, 0.078)) | rot(12, -62, 0)
+_hands = revolve([(0,0.0),(0.024,0.018),(0.022,0.042),(0.0,0.068)], segs=5) | scale(0.95, 0.55, 1.0) | move(0, -0.056, 0.072)
+_head = icosphere(0.048, subdiv=1) | scale(0.90, 0.76, 1.12) | move(0, -0.032, 0.228)
+_crown = revolve([(0,0.0), (0.044,0.0), (0.036,0.04), (0.024,0.075), (0,0.105)], segs=7) | scale(0.95, 0.78, 1.0) | move(0, -0.030, 0.270)
+murti_relief = union([_robe, _sash, _torso, _uarm_l, _uarm_r, _farm_l, _farm_r, _hands, _head, _crown])
+  | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.52)
+  | smooth(angle=52)
+  | vcolor(ao=0.36, low=(0.76,0.70,0.65), high=(1.0,0.99,0.98), axis=z, multiply=true)
+  | group("figure")
+
+# Prabhamandala carved halo disc framing head
+halo = cyl(0.098, 0.026, segs=8, axis=y) | move(0, 0.008, 0.238) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.56) | smooth(angle=45) | group("figure")

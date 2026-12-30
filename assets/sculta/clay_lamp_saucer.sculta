@@ -1,0 +1,17 @@
+# BAPS Aksharwadi Bhavnagar v4 — Terracotta Oil Lamp Saucer (<=240 tris)
+# IMPORTANT: Material & mesh names deliberately exclude gold/kalash/diya to prevent metallic override!
+clay_color = (0.64, 0.30, 0.17)
+oil_dark = (0.14, 0.08, 0.03)
+
+# Turned terracotta saucer bowl with rolled rim (base sits cleanly at Z=0 -> glTF Y=0)
+_bowl = revolve([(0.0,0.0),(0.052,0.0),(0.072,0.022),(0.084,0.050),(0.076,0.054),(0.060,0.036),(0.038,0.016),(0.0,0.014)], segs=12)
+# Small pinched front wick spout lip fused smoothly outside outer rim at -Y (glTF +Z)
+_spout = extrude2d([(-0.022,-0.074),(0.022,-0.074),(0.009,-0.102),(-0.009,-0.102)], 0.032, 0.049, plane="xy")
+lamp_saucer = union([_bowl, _spout])
+  | mat("clay_terracotta", color=clay_color, metallic=0.0, roughness=0.84)
+  | smooth(angle=52)
+  | vcolor(ao=0.32, low=(0.70,0.62,0.58), high=(1.0,0.98,0.96), axis=z, multiply=true)
+  | group("clay_lamp")
+
+# Recessed dark oil pool inside the saucer
+lamp_oil = cyl(0.056, 0.008, segs=10, z0=0.024) | mat("lamp_oil_dark", color=oil_dark, metallic=0.08, roughness=0.14) | group("clay_lamp")

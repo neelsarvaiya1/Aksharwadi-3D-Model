@@ -4,10 +4,10 @@
  *
  * Generates seamless tileable CanvasTextures with Sobel tangent-space normalMap,
  * calibrated roughnessMap, and bumpMap:
- *  - sandstoneOchre       : 1024px warm honey-ochre main Mandir sandstone (#c89972) w/ dentil frieze
+ *  - sandstoneOchre       : 1024px Rajasthan Bansi Paharpur pink-ochre sandstone (#ce947a) w/ dentil frieze
  *  - sandstonePink        : 1024px terracotta-pink colonnade sandstone (#b56f61) w/ dentil frieze
- *  - sandstoneDark        : 512px deeper shadowed carving sandstone
- *  - sandstoneWarm        : 512px lighter sunlit honey-buff sandstone trim
+ *  - sandstoneDark        : 512px deeper dusty rose-brown shadowed carving sandstone
+ *  - sandstoneWarm        : 512px lighter sunlit blush-buff sandstone trim
  *  - marble               : 512px creamy white Makrana marble with grey-gold calcite veins
  *  - walkwayPattern       : 1024px cream-tan walkway pavers w/ diamond stone center medallions
  *  - diamondMosaic        : 512px diagonal diamond white china-mosaic w/ terracotta strips
@@ -184,12 +184,12 @@ function makeSandstoneSet(size = 512, variant = 'ochre', anisotropy = 8) {
 
   const height = new Float32Array(size * size);
 
-  // Calibrated to freshly-maintained Aksharwadi Bhavnagar photography
+  // Calibrated to Rajasthan Bansi Paharpur pink-ochre stone in Aksharwadi Bhavnagar photography
   const palettes = {
     ochre: {
-      rgb: [204, 156, 117], seed: 103, rows: 8, cols: 4,
+      rgb: [206, 148, 122], seed: 103, rows: 8, cols: 4,
       roughBase: 0.70, normStr: 3.3, bandAmp: 0.115, dentilCount: 32,
-      strataTint: [20, 14, 6],
+      strataTint: [18, 11, 9],
     },
     pink: {
       rgb: [184, 114, 99], seed: 211, rows: 8, cols: 4,
@@ -197,14 +197,14 @@ function makeSandstoneSet(size = 512, variant = 'ochre', anisotropy = 8) {
       strataTint: [18, 9, 8],
     },
     dark: {
-      rgb: [149, 102, 78], seed: 307, rows: 8, cols: 4,
+      rgb: [146, 94, 74], seed: 307, rows: 8, cols: 4,
       roughBase: 0.78, normStr: 3.5, bandAmp: 0.095, dentilCount: 24,
-      strataTint: [14, 9, 5],
+      strataTint: [14, 8, 6],
     },
     warm: {
-      rgb: [216, 177, 138], seed: 419, rows: 6, cols: 3,
+      rgb: [219, 170, 145], seed: 419, rows: 6, cols: 3,
       roughBase: 0.66, normStr: 2.7, bandAmp: 0.080, dentilCount: 24,
-      strataTint: [14, 11, 6],
+      strataTint: [15, 10, 8],
     },
   };
   const cfg = palettes[variant] || palettes.ochre;
@@ -290,10 +290,11 @@ function makeSandstoneSet(size = 512, variant = 'ochre', anisotropy = 8) {
 
       const quartzLift = quartz * 0.24;
       const shade = (0.87 + fine * 0.16 + strata * 0.08 + quartzLift) * creviceAO;
+      const creviceDust = Math.max(0.0, 1.0 - creviceAO) * 14.0;
       const idx = (y * size + x) * 4;
       cImg.data[idx] = clampByte((br + blockTint + warmShift + (strata - 0.5) * cfg.strataTint[0]) * shade + quartz * 10);
-      cImg.data[idx + 1] = clampByte((bg + blockTint * 0.85 + (strata - 0.5) * cfg.strataTint[1]) * shade + quartz * 8);
-      cImg.data[idx + 2] = clampByte((bb + blockTint * 0.72 - warmShift * 0.45 + (strata - 0.5) * cfg.strataTint[2]) * shade + quartz * 6);
+      cImg.data[idx + 1] = clampByte((bg + blockTint * 0.85 + (strata - 0.5) * cfg.strataTint[1]) * shade + quartz * 8 - creviceDust * 0.35);
+      cImg.data[idx + 2] = clampByte((bb + blockTint * 0.72 - warmShift * 0.45 + (strata - 0.5) * cfg.strataTint[2]) * shade + quartz * 6 - creviceDust * 0.45);
       cImg.data[idx + 3] = 255;
 
       // Calibrated roughness: smooth quartz glints, matte mortar & carved pockets

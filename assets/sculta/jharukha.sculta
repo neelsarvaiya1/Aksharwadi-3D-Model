@@ -1,0 +1,41 @@
+# BAPS Aksharwadi Bhavnagar v4 — Projecting Carved Stone Balcony (Jharukha, <=1,200 tris, front glTF +Z)
+# Back mounts flush at Y=0, projects outward to -Y (glTF +Z), floor slab top Z=0.14
+sandstone_ochre = (0.81, 0.58, 0.48)
+sandstone_dark = (0.63, 0.41, 0.33)
+sandstone_warm = (0.87, 0.68, 0.58)
+
+# 3 carved corbel brackets supporting projecting floor slab
+_jc_prof = [(0.0,0.0),(0.74,0.0),(0.74,-0.12),(0.42,-0.24),(0.18,-0.42),(0.0,-0.46)]
+_jc = extrude2d(_jc_prof, -0.075, 0.075, plane="yz") | rot(0, 0, 180)
+_corbels = union([_jc | move(-0.42, 0, 0), _jc, _jc | move(0.42, 0, 0)])
+_floor_slab = box(1.26, 0.86, 0.16, at=(0, -0.43, 0.08)) | bevel(bottom_rim, 0.04, segs=1)
+base_support = union([_corbels, _floor_slab])
+  | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.68)
+  | smooth(angle=32) | vcolor(ao=0.38, low=(0.72,0.66,0.62), high=(1.0,0.99,0.98), axis=z, multiply=true) | group("jharukha")
+
+# Low pierced balcony balustrade apron around front & sides
+_bf = box(1.16, 0.10, 0.34, at=(0, -0.78, 0.33))
+_bslot = box(0.14, 0.22, 0.18)
+_bf_p = _bf | cut(_bslot, at=[(-0.32, -0.78, 0.33), (0.0, -0.78, 0.33), (0.32, -0.78, 0.33)])
+_bl = box(0.10, 0.78, 0.34, at=(-0.53, -0.42, 0.33))
+_br = box(0.10, 0.78, 0.34, at=(0.53, -0.42, 0.33))
+balustrade = union([_bf_p, _bl, _br]) | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.60) | smooth(angle=32) | group("jharukha")
+
+# 4 slender colonnettes supporting sloped chhajja eave
+_jcol = cyl(0.058, 0.92, segs=8, z0=0.46)
+colonnettes = union([
+  _jcol | move(-0.48, -0.72, 0),
+  _jcol | move(0.48, -0.72, 0),
+  _jcol | move(-0.18, -0.72, 0),
+  _jcol | move(0.18, -0.72, 0),
+]) | mat("sandstone_warm", color=sandstone_warm, metallic=0.0, roughness=0.56) | smooth(angle=38) | group("jharukha")
+
+# Mini sloped chhajja eave & roof fascia
+eave = box(1.42, 1.04, 0.18, at=(0, -0.48, 1.44)) | bevel(bottom_rim, 0.06, segs=1) | mat("sandstone_dark", color=sandstone_dark, metallic=0.0, roughness=0.66) | group("jharukha")
+
+# Curved ribbed turret dome + collar ring + small finial
+turret_dome = revolve([(0,1.53),(0.58,1.53),(0.58,1.60),(0.54,1.69),(0.40,1.89),(0.18,2.04),(0.05,2.14),(0.09,2.20),(0,2.30)], segs=16)
+  | scale(1.06, 0.84, 1.0) | move(0, -0.42, 0)
+  | mat("sandstone_ochre", color=sandstone_ochre, metallic=0.0, roughness=0.56)
+  | smooth(angle=50)
+  | vcolor(ao=0.30, low=(0.80,0.75,0.71), high=(1.0,0.99,0.98), axis=z, multiply=true) | group("jharukha")
